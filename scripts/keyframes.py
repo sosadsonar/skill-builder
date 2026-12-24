@@ -34,6 +34,7 @@ LINE, IN, OUT, BOTH = (0, 0, 1, 1), (.60, 0, .85, .40), (.15, .60, .40, 1), (.42
 BOTH_WAYS = (.37, 0, .63, 1)                # from one end of a swing to the other, as a sine
 REST = {"scale": 1.0, "x": 0.0, "y": 0.0, "rot": 0.0, "skew": 0.0, "speed": 1.0, "white": 0.0, "dark": 0.0, "gain": 1.0, "split": 0.0}
 ROOM = .45                                # share of the time to the next mark that an effect may take
+RAMP_SOURCE, RAMP_ROOM = 2, .6           # slow motion chosen by itself: a shot with twice the pictures of the film, seconds until the next mark
 
 
 def bezier(curve, x):
@@ -325,8 +326,8 @@ def manners(style):
     return ready.get(style, {})
 
 
-def make(name, *, seed="0", strength=.6, fps=30, size=(1920, 1080), room=(None, None), direction=0.0, focus=(.5, .5), variant=None, avoid=(), fixed=None, style=None, most=1.0):
-    """One effect. room: seconds to the mark before and after; avoid: variants used just now; style: one of "styles" in the catalogue."""
+def make(name, *, seed="0", strength=.6, fps=30, size=(1920, 1080), room=(None, None), direction=0.0, focus=(.5, .5), variant=None, avoid=(), fixed=None, style=None, most=1.0, source=None):
+    """One effect. room: seconds to the mark before and after; source: pictures a second of the shot; avoid: variants used just now; style: one of "styles" in the catalogue."""
     spec, manner = catalog()[name], manners(style)
     strength = round(min(max(strength + manner.get("strength", 0), 0), 1), 4)
     strength = min(strength, most)
@@ -339,7 +340,7 @@ def make(name, *, seed="0", strength=.6, fps=30, size=(1920, 1080), room=(None, 
     context = {"fps": fps, "size": list(size), "room": list(room), "direction": direction, "variant": variant}
     tracks = MAKERS[name](draw, context)
     effect = {"technique": name, "kind": spec["kind"], "variant": variant, "seed": str(seed), "strength": strength, **{k: context[k] for k in ("fps", "size", "direction")},
-              "focus": list(focus), "params": {k: round(v, 5) for k, v in draw.got.items()}, "edge": "mirror" if name in MIRROR else "margin",
+              "focus": list(focus), **({"source_fps": source} if source else {}), "params": {k: round(v, 5) for k, v in draw.got.items()}, "edge": "mirror" if name in MIRROR else "margin",
               "tracks": {k: [[f, round(v, 6), list(curve)] for f, v, curve in keys] for k, keys in tracks.items()}}
     effect["span"] = [min(k[0][0] for k in effect["tracks"].values()), max(k[-1][0] for k in effect["tracks"].values())]
     effect["margin"] = 0.0 if name in MIRROR else round(margin(effect), 4)
@@ -395,7 +396,9 @@ def problems(effect):
         slow = min(v for _, v, _ in tracks["speed"])
         effect["wants_fps"] = math.ceil(effect["fps"] / slow / 10) * 10
         effect["film_and_source_s"] = [round(v, 3) for v in source_seconds(effect)]
-        out.append(f"smooth only from a source of about {effect['wants_fps']} pictures a second; at {effect['fps']:g} every picture stands {1 / slow:.1f} frames")
+        have = effect.get("source_fps") or effect["fps"]
+        if have < effect["wants_fps"]:
+            out.append(f"smooth only from a source of about {effect['wants_fps']} pictures a second; at {have:g} every picture stands {effect['fps'] / have / slow:.1f} frames")
     deep = max([v for k in tracks if k.endswith("scale") for _, v, _ in tracks[k]] or [1])
     if deep > 1.35:
         out.append(f"enlarges {deep:.2f} times: look at the sharpest frame, or render the shot bigger")
@@ -452,6 +455,21 @@ def around(rows, second):
     return rows[now - 1 if meets else now][1], rows[now][1], rows[now][2]
 
 
+def filmed(film, second):
+    """Pictures a second of the shot on the screen at a moment; None when the clips do not say."""
+    whole = 0.0
+    for clip in film.get("clips", ()):
+        whole += clip.get("long", 0)
+        if second < whole - .001:
+            return clip.get("fps")
+    return None
+
+
+def ramps_well(source, fps, after):
+    """Is slow motion worth choosing without being asked: enough pictures in the shot, and time to be seen?"""
+    return (source is None or source >= RAMP_SOURCE * fps) and (after is None or after >= RAMP_ROOM)
+
+
 # --- a whole film
 def plan(film):
     """One effect for every mark, no variant twice in a row, and what the whole would do wrong."""
@@ -463,11 +481,13 @@ def plan(film):
     for n, mark in enumerate(marks):
         kind, seed = mark.get("kind", "hit"), f"{film.get('seed', 0)}|{film.get('style') or ''}|{mark.get('id', n)}"
         name, before, after, combo = mark.get("use"), *around(rows, mark["at"])
+        source, after_it = filmed(film, mark["at"]), marks[n + 1]["at"] - mark["at"] if n + 1 < len(marks) else None
+        ramp = bool(mark.get("force")) or ramps_well(source, fps, after_it)
         crossing, burst = kind == "cut" or bool(mark.get("cut")), bool(mark.get("burst"))      # a transition needs two shots that meet; only the flash does without
         if not name and combo:                           # the combo of the shot that begins or goes on here
             strong = kind != "calm" and mark.get("strength", .6) >= .8 and not (kind == "cut")
             recipe = combos[combo]["cut" if kind == "cut" else "calm" if kind == "calm" else "strong" if strong else "hit"]
-            ready_made = [r for r in recipe if r == "none" or suits(r.split(".")[0], before, after, crossing, burst)]
+            ready_made = [r for r in recipe if r == "none" or suits(r.split(".")[0], before, after, crossing, burst) and (ramp or r.split(".")[0] != "speed_ramp")]
             if kind != "cut" and strong:
                 name = ready_made                        # all of them, on top of each other
             else:
@@ -485,7 +505,7 @@ def plan(film):
         if not names:
             pool = [k for k, spec in ready.items() if kind in spec["for"] and spec["kind"] != "layers"
                     and (spec["kind"] != "transition" or crossing or k == "flash_cut" and kind == "drop")]
-            pool = [k for k in pool if suits(k, before, after, crossing, burst)]
+            pool = [k for k in pool if suits(k, before, after, crossing, burst) and (ramp or k != "speed_ramp")]
             if not pool:
                 continue                                 # another angle: the cut itself is enough
             weights = [taste.get(k, 1) * suits(k, before, after, crossing, burst) * (.15 if k == last else 1) / (1 + .5 * len(used.get(k, []))) * (.25 if k == "speed_ramp" and mark.get("strength", .6) < .7 else 1) for k in pool]
@@ -499,7 +519,7 @@ def plan(film):
             name, _, wanted = one.partition(".")
             most = ready[name]["suits"].get("most", {}).get(after, 1) if not mark.get("force") else 1
             effect = make(name, seed=seed, strength=mark.get("strength", .6), most=most, fps=fps, size=size, room=room, direction=mark.get("direction", 0.0), focus=mark.get("focus", (.5, .5)),
-                          variant=wanted or mark.get("variant"), avoid=used.get(name, [])[-1:], fixed=mark.get("set") if len(names) == 1 else None, style=film.get("style"))
+                          variant=wanted or mark.get("variant"), avoid=used.get(name, [])[-1:], fixed=mark.get("set") if len(names) == 1 else None, style=film.get("style"), source=source)
             used.setdefault(name, []).append(effect["variant"])
             last = name
             out.append({"at": mark["at"], "mark": kind, **({"view": after if before == after else f"{before}-{after}"} if after else {}), **effect})

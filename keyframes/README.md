@@ -165,6 +165,8 @@ Mỗi hiệu ứng do `make` sinh ra có sẵn `margin` của riêng nó. `keyfr
 
 fps nguồn ≥ fps giao / tốc độ chậm nhất. Phim 30 fps chậm 0,3 lần cần nguồn 100 fps; nguồn 30 fps thì mỗi hình đứng lại 3–4 frame. Chỉ cần render dày ở vài giây quanh cú đánh.
 
+Khi không ai chỉ định, `plan` chỉ tự chọn `speed_ramp` nếu clip có ít nhất gấp đôi số hình của phim (`"fps"` của clip) và mốc kế tiếp cách từ 0,6 giây. Ghi `"use": "speed_ramp"` thì vẫn được dùng, kèm cảnh báo mỗi hình đứng lại bao nhiêu frame.
+
 ## Đưa sang phần mềm khác
 
 - **Mọi phần mềm:** `keyframes.py frames k.json` ghi CSV, mỗi dòng một frame.

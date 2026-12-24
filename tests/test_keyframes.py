@@ -108,6 +108,18 @@ class KeyframesTest(unittest.TestCase):
                     self.assertTrue(kf.suits(e["technique"], before, views[k], e["mark"] == "cut"), (e["technique"], before, views[k]))
                     self.assertLessEqual(e["strength"], kf.catalog()[e["technique"]]["suits"].get("most", {}).get(views[k], 1) + (1 if e["mark"] == "cut" else 0))
 
+    def test_slow_motion_is_only_chosen_where_the_shot_allows_it(self):
+        def chosen(fps, gap, **more):
+            clips = [{"src": "a", "view": "top", "long": 2, "fps": fps}, {"src": "b", "view": "top", "long": 4, "fps": fps}]
+            out = [kf.plan({"seed": k, "style": "velocity", "clips": clips, "marks": [{"at": 1, "kind": "hit", "strength": .95, **more}, {"at": 1 + gap, "kind": "hit", "strength": .5, "use": "none"}]}) for k in range(40)]
+            return [e for film in out for e in film["effects"] if e["technique"] == "speed_ramp"]
+        self.assertTrue(chosen(120, .9))
+        self.assertFalse(chosen(30, .9))                                    # not enough pictures
+        self.assertFalse(chosen(120, .4))                                   # no time to be seen
+        asked = chosen(30, .9, use="speed_ramp")                            # who asks for it gets it, and is told
+        self.assertEqual(len(asked), 40)
+        self.assertTrue(all(any("every picture stands" in note for note in e["notes"]) for e in asked))
+
     def test_combos_are_made_of_moves_that_suit(self):
         known = json.loads(kf.CATALOG.read_text(encoding="utf-8"))
         for name, combo in known["combos"].items():
