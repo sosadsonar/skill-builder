@@ -91,6 +91,9 @@ class KeyframesTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 kf.plan(film(a, b, use="smooth_shake"))
         self.assertEqual(made("side", "side", use="smooth_shake", force=True), ["smooth_shake"])
+        dive = {"seed": "v", "clips": [{"long": 2, "view": "top"}, {"long": 2, "view": ["top", "side"]}, {"long": 2, "view": "side"}],
+                "marks": [{"at": 2, "kind": "cut", "use": "smooth_shake"}, {"at": 4, "kind": "cut", "use": "whip"}]}
+        self.assertEqual(len(kf.plan(dive)["effects"]), 2)
         ramp = {"seed": "v", "views": [[0, "close"]], "marks": [{"at": 1, "kind": "hit", "use": "speed_ramp"}]}
         with self.assertRaises(ValueError):
             kf.plan(ramp)
@@ -148,9 +151,11 @@ class KeyframesTest(unittest.TestCase):
             marks = [{"at": .3, "kind": "hit", "use": "hit_shake", "strength": 1}, {"at": 1, "kind": "cut", "use": "slide", "variant": "overshoot"}, {"at": 1.5, "kind": "hit", "use": "hit_shake"}]
             film = Film(kf.plan({"fps": 30, "size": [160, 90], "seed": "p", "clips": clips, "marks": marks}))
             self.assertGreater(min(film.zoom), 1)
-            for n in range(film.count):
-                film.frame(n)
+            alone = [p.copy() for p in film.pictures()]
             self.assertEqual(film.empty, 0)
+            two = [p.copy() for p in film.pictures(2)]
+            self.assertTrue(all((a == b).all() for a, b in zip(alone, two, strict=True)))      # two processes, the same film
+            self.assertEqual([(r["first"], len(r["seconds"])) for r in film.shown()], [(0, 30), (30, 30)])
 
     def test_command_line(self):
         run = lambda *a: subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "keyframes.py"), *a], capture_output=True, text=True)

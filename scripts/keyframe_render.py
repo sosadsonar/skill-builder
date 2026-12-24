@@ -18,6 +18,7 @@ import argparse
 import functools
 import json
 import math
+import multiprocessing
 from pathlib import Path
 import subprocess
 import sys
@@ -251,21 +252,54 @@ class Film:
             p = p + (1 - p) * white if white else p
         return p.clip(0, 1)
 
-    def write(self, output):
+    def shown(self):
+        """For every clip: its first frame in the film and the second of the clip every frame shows. Sound and overlays follow it."""
+        rows = []
+        for k, (first, seconds) in enumerate(self.seconds):
+            a, b = self.starts[k], (self.starts + [self.count])[k + 1]
+            rows.append({"clip": self.clips[k].get("name", k), "first": a, "seconds": [round(float(v), 5) for v in seconds[a - first:b - first]]})
+        return rows
+
+    def pictures(self, jobs=1):
+        """The finished frames in order, as bytes a video takes. jobs: processes at a time, each with up to 24 pictures in memory."""
+        if jobs < 2 or self.count < 60:
+            for n in range(self.count):
+                yield (self.frame(n) * 255 + .5).astype(np.uint8)
+            return
+        data = {**self.film, "clips": [{**c, "src": str(s[0][0].path)} for c, s in zip(self.clips, self.sources)]}      # videos are taken apart only once
+        with multiprocessing.get_context("spawn").Pool(jobs, share, (data, self.size)) as pool:      # fork: OpenCV's threads do not survive it
+            for picture, empty in pool.imap(shared_frame, range(self.count), chunksize=4):
+                self.empty = max(self.empty, empty)
+                yield picture
+
+    def write(self, output, jobs=1):
         output, (w, h) = Path(output), self.size
         if not output.suffix:
             output.mkdir(parents=True, exist_ok=True)
-            for n in range(self.count):
-                cv2.imwrite(str(output / f"{n:05d}.png"), (self.frame(n) * 255 + .5).astype(np.uint8))
+            for n, picture in enumerate(self.pictures(jobs)):
+                cv2.imwrite(str(output / f"{n:05d}.png"), picture)
             return
         kind = ["-c:v", "prores_ks", "-profile:v", "3", "-pix_fmt", "yuv422p10le"] if output.suffix == ".mov" else ["-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p"]
         work = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(self.fps), "-i", "-", *kind,
                                  "-movflags", "+faststart", str(output)], stdin=subprocess.PIPE)
-        for n in range(self.count):
-            work.stdin.write((self.frame(n) * 255 + .5).astype(np.uint8).tobytes())
+        for picture in self.pictures(jobs):
+            work.stdin.write(picture.tobytes())
         work.stdin.close()
         if work.wait():
             raise ValueError("ffmpeg could not write the film")
+
+
+SHARED = None
+
+
+def share(data, size):
+    global SHARED
+    cv2.setNumThreads(1)
+    SHARED = Film(data, size)
+
+
+def shared_frame(n):
+    return (SHARED.frame(n) * 255 + .5).astype(np.uint8), SHARED.empty
 
 
 def main():
@@ -273,6 +307,8 @@ def main():
     parser.add_argument("edit", type=Path)
     parser.add_argument("output", nargs="?")
     parser.add_argument("--size")
+    parser.add_argument("--jobs", type=int, default=4, help="processes at a time; 1920 x 1080 needs up to 1 GB each")
+    parser.add_argument("--clock", type=Path, help="writes which second of which clip every frame shows, for sound that follows changes of speed")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     if not args.output and not args.check:
@@ -280,8 +316,10 @@ def main():
     try:
         data = json.loads(args.edit.read_text(encoding="utf-8"))
         film = Film(data, [int(v) for v in args.size.split("x")] if args.size else None)
+        if args.clock:
+            args.clock.write_text(json.dumps({"fps": film.fps, "clips": film.shown()}))
         if not args.check:
-            film.write(args.output)
+            film.write(args.output, args.jobs)
             print(f"{args.output}: {film.count} pictures, {film.count / film.fps:.2f} s; empty edge at most {film.empty:.2%} of a picture")
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"error: {error}\n")

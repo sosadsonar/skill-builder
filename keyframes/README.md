@@ -62,7 +62,7 @@ python3 scripts/keyframe_render.py edit.json --check                           #
 
 ## Góc máy nào dùng kỹ thuật nào
 
-Tool chỉ chọn trong bảng này. Khai góc máy cho từng clip: `"view": "top"`, `"side"`, `"close"` hoặc `"eyes"`. Ghi `use` sai góc thì báo lỗi kèm danh sách hợp; `"force": true` để vẫn dùng.
+Tool chỉ chọn trong bảng này. Khai góc máy cho từng clip: `"view": "top"`, `"side"`, `"close"` hoặc `"eyes"`. Máy đổi góc giữa cảnh thì ghi hai góc, đầu và cuối: `["top", "side"]`. Ghi `use` sai góc thì báo lỗi kèm danh sách hợp; `"force": true` để vẫn dùng.
 
 | `view` | Là góc nào |
 |---|---|
@@ -156,6 +156,8 @@ Các kỹ thuật khác bằng 0: zoom chỉ phóng vào, còn `whip`, `roll_cut
 - **Đã kiểm bằng pixel** trên clip 1920 × 804 (6 hiệu ứng × 6 lần): không có phần dư thì 36/36 lần hở mép; có 70% phần dư thì 27/36 lần vẫn hở; đủ phần dư tính ra thì 0/36.
 - **Tính cho cả phim:** khung 16:9 chỉ có cú đánh thì 2–7%; trôi máy chồng lên cú đánh thì tới khoảng 10%. `parallax side` và `rise` cần 7–23% nên hãy render plate riêng.
 - **Phóng to hay render rộng hơn:** so với hình render đúng cỡ, phóng 1,10 lần giữ gần như đủ chi tiết (98–103%), 1,20 lần còn 92–99%, 1,50 lần còn 84–93%, 2 lần còn 67–89%. Dưới khoảng 10% thì cứ phóng to, trên đó mới đáng render rộng hơn. Đo trên 18 hình của một phim vốn hơi mềm; hình sắc nét hơn có thể mất nhiều hơn.
+
+`keyframe_render.py --clock clock.json` ghi lại mỗi frame của phim đang chiếu giây nào của clip nào, để âm thanh chạy theo chỗ đổi tốc độ. `--jobs` là số tiến trình chạy cùng lúc.
 
 Mỗi hiệu ứng do `make` sinh ra có sẵn `margin` của riêng nó. `keyframe_render.py` tự phóng vừa đủ và báo phần hình bị hở.
 

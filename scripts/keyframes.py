@@ -12,7 +12,7 @@ marks.json: {"fps": 30, "size": [1920, 804], "seed": "film", "marks": [{"at": 12
 calm; "cut": true when a hit or a drop is also a cut; "use" (a technique, or "none"), "variant" and "set" are optional and win over chance. "direction" is where things move on the screen (0 right, 90 down).
 
 Which move suits which camera is in techniques.json ("views", "combos", "suits" of every technique) and plan keeps to it: each of the "clips" says
-"view": top, side, close or eyes, and may name a "combo". Without clips: "views": [[0, "top"], [2.4, "close"]]. A cut between different angles
+"view": top, side, close or eyes (two of them, ["top", "side"], when the camera changes on the way), and may name a "combo". Without clips: "views": [[0, "top"], [2.4, "close"]]. A cut between different angles
 stays plain, unless an effect fills the picture there ("burst": true on the mark). A "use" that does not suit is an error; "force": true insists.
 
 How a value is found: the range in keyframes/techniques.json, then the strength of the hit, the room to the neighbouring marks, and last a small
@@ -424,7 +424,13 @@ def scenes(film):
     out = [(row[0], row[1], row[2] if len(row) > 2 else None) for row in film.get("views", ())]
     if not out:
         for clip in film.get("clips", ()):
-            out.append((whole, clip.get("view"), clip.get("combo")))
+            view = clip.get("view")
+            if isinstance(view, list):                   # the camera changes within the shot: the angle at its start, then the one at its end
+                combo = clip.get("combo")
+                fits = [combo if combo is None or v in known["combos"].get(combo, {"views": [v]})["views"] else None for v in view]
+                out += [(whole, view[0], fits[0]), (whole + clip.get("long", 0) / 2, view[-1], fits[-1])]
+            else:
+                out.append((whole, view, clip.get("combo")))
             whole += clip.get("long", 0)
     for _, view, combo in out:
         if view is not None and view not in known["views"]:
