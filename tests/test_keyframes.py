@@ -81,6 +81,46 @@ class KeyframesTest(unittest.TestCase):
         self.assertEqual(len(set(chosen.values())), len(ready))
         self.assertNotEqual(kf.plan({**film, "style": "hype"})["effects"], kf.plan({**film, "style": "hype", "seed": "u"})["effects"])
 
+    def test_moves_keep_to_the_cameras_they_suit(self):
+        film = lambda a, b, **mark: {"seed": "v", "clips": [{"long": 2, "view": a}, {"long": 2, "view": b}], "marks": [{"at": 2, "kind": "cut", "strength": 1, **mark}]}
+        made = lambda *a, **k: [e["technique"] for e in kf.plan(film(*a, **k))["effects"]]
+        self.assertEqual(made("top", "close"), [])                      # another angle: a plain cut
+        self.assertIn(made("top", "close", burst=True)[0], ("flash_cut", "mask_reveal"))
+        self.assertEqual(made("top", "top", use="smooth_shake"), ["smooth_shake"])
+        for a, b in (("top", "side"), ("close", "close"), ("eyes", "top")):
+            with self.assertRaises(ValueError):
+                kf.plan(film(a, b, use="smooth_shake"))
+        self.assertEqual(made("side", "side", use="smooth_shake", force=True), ["smooth_shake"])
+        ramp = {"seed": "v", "views": [[0, "close"]], "marks": [{"at": 1, "kind": "hit", "use": "speed_ramp"}]}
+        with self.assertRaises(ValueError):
+            kf.plan(ramp)
+        for seed in range(60):                               # whatever chance and style say
+            for style in (None, "hype", "velocity", "cinematic", "theme"):
+                views = random.Random(seed).choices(("top", "side", "close", "eyes"), k=6)
+                marks = [{"at": k + d, "kind": kind, "strength": .6 + .08 * k} for k in range(6) for d, kind in ((0, "cut"), (.5, "hit")) if k or d]
+                edit = kf.plan({"seed": seed, "style": style, "clips": [{"long": 1, "view": v} for v in views], "marks": marks})
+                for e in edit["effects"]:
+                    k = int(e["at"])
+                    before = views[k - 1] if e["at"] == k else views[k]
+                    self.assertTrue(kf.suits(e["technique"], before, views[k], e["mark"] == "cut"), (e["technique"], before, views[k]))
+                    self.assertLessEqual(e["strength"], kf.catalog()[e["technique"]]["suits"].get("most", {}).get(views[k], 1) + (1 if e["mark"] == "cut" else 0))
+
+    def test_combos_are_made_of_moves_that_suit(self):
+        known = json.loads(kf.CATALOG.read_text(encoding="utf-8"))
+        for name, combo in known["combos"].items():
+            self.assertTrue((ROOT / "keyframes" / "gif" / f"combo_{name}.gif").is_file(), name)
+            for view in combo["views"]:
+                for part in ("cut", "hit", "strong", "calm"):
+                    for one in combo[part]:
+                        technique, _, variant = one.partition(".")
+                        self.assertTrue(one == "none" or variant in known["techniques"][technique]["variants"], (name, one))
+                clips = [{"long": 1.5, "view": view, "combo": name}] * 2
+                marks = [{"at": .7, "kind": "hit"}, {"at": 1.5, "kind": "cut", "burst": name == "burst_change"}, {"at": 2.2, "kind": "hit", "strength": .9}]
+                effects = kf.plan({"seed": "c", "clips": clips, "marks": marks})["effects"]
+                self.assertTrue(effects, (name, view))
+        with self.assertRaises(ValueError):
+            kf.plan({"clips": [{"long": 1, "view": "close", "combo": "top_chain"}], "marks": []})
+
     def test_every_technique_has_its_pictures(self):
         for name in [*kf.catalog(), "styles"]:
             self.assertTrue((ROOT / "keyframes" / "gif" / f"{name}.gif").is_file(), name)

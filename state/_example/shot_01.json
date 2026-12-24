@@ -1,7 +1,7 @@
 {
   "montage_id": "_example",
   "shot_id": "shot_01",
-  "rulebook_version": "HM-RULEBOOK-1.3",
+  "rulebook_version": "HM-RULEBOOK-1.4",
   "reset_count": 0,
   "items": [
     {
@@ -1014,6 +1014,15 @@
     },
     {
       "id": "TR-21",
+      "owner": "planner",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-22",
       "owner": "planner",
       "status": "todo",
       "proof_uri": null,

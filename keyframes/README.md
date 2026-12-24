@@ -22,8 +22,8 @@ python3 scripts/keyframe_render.py edit.json --check                           #
 {
   "fps": 30, "size": [1920, 1080], "seed": "phim-01", "style": "hype",
   "clips": [
-    {"src": "shots/a", "long": 2.0},
-    {"src": "shots/b.mp4", "long": 1.8, "anchor": [3.1, 1.4]}
+    {"src": "shots/a", "long": 2.0, "view": "top"},
+    {"src": "shots/b.mp4", "long": 1.8, "view": "top", "combo": "top_chain", "anchor": [3.1, 1.4]}
   ],
   "marks": [
     {"at": 2.0, "kind": "cut", "direction": 180, "strength": 0.6},
@@ -45,20 +45,82 @@ python3 scripts/keyframe_render.py edit.json --check                           #
 |---|---|---|---|---|---|
 | [`punch_cut`](gif/punch_cut.gif) | Zoom giật qua chỗ cắt | cắt, trúng đòn | bounce, through | Hai cảnh cùng hướng vào một điểm; cú hạ rơi đúng chỗ cắt. | Cảnh A đã đứng yên, hoặc nguồn không đủ nét để phóng. |
 | [`slide`](gif/slide.gif) | Trượt đẩy kèm nghiêng | cắt | push, overshoot | Chuyển động trong cảnh A đi cùng hướng trượt. | Hai cú hạ liền nhau: trượt làm mất trọng tâm. |
-| [`whip`](gif/whip.gif) | Quất máy (whip pan) | cắt | even, late | Đổi địa điểm giữa hai pha; hướng ra trùng hướng vào. | Đang cần đọc vị trí ở top-down. |
-| [`roll_cut`](gif/roll_cut.gif) | Xoay qua chỗ cắt | cắt, drop | with, zoom | Đổi vai hoặc đổi không gian; một hai lần mỗi phim. | Dùng liên tiếp. |
-| [`smooth_shake`](gif/smooth_shake.gif) | Rung mượt qua chỗ cắt (smooth shake) | cắt, drop | sway, loop, roll | Nối hai pha cùng nhịp; hướng rung theo hướng đòn cuối của cảnh A. | Cảnh cần đọc vị trí ngay sau chỗ cắt; dùng cho mọi chỗ cắt. |
+| [`whip`](gif/whip.gif) | Quất máy (whip pan) | cắt | even, late | Đổi địa điểm giữa hai pha; hướng ra trùng hướng vào. | Đổi góc máy, hoặc đang cần đọc vị trí. |
+| [`roll_cut`](gif/roll_cut.gif) | Xoay qua chỗ cắt | cắt, drop | with, zoom | Hai cảnh nhìn từ trên ở hai nơi khác nhau; một hai lần mỗi phim. | Dùng liên tiếp. |
+| [`smooth_shake`](gif/smooth_shake.gif) | Rung mượt qua chỗ cắt (smooth shake) | cắt, drop | sway, loop, roll | Nối hai pha cùng nhìn từ trên, cùng nhịp; hướng rung theo hướng đòn cuối của cảnh A. | Đổi góc máy, cảnh ngang tầm và cận cảnh; dùng cho mọi chỗ cắt. |
 | [`flash_cut`](gif/flash_cut.gif) | Chớp sáng hoặc tối qua chỗ cắt | cắt, trúng đòn, drop | white, dark, burn | Chiêu lóe kín khung, sang một không gian khác. | Quá 3 lần trong một giây (nguy cơ co giật). |
 | [`mask_reveal`](gif/mask_reveal.gif) | Mặt nạ mở ra cảnh mới | cắt, drop | iris, blade, spread | Mở từ vũ khí, chiêu, hoặc chỗ tướng gục. Cùng một cảnh với hai bản màu: map đổi theme hay trở về gốc. | Hai cảnh sáng tối giống nhau: không thấy ranh giới. |
 | [`fore_wipe`](gif/fore_wipe.gif) | Vật tiền cảnh quét qua che chỗ cắt | cắt | rock, post | Máy đang đi ngang; đá, cây hay vai người lướt sát ống kính. | Tấm che không phủ kín khung ở đúng frame 0. |
 | [`hit_shake`](gif/hit_shake.gif) | Rung khi trúng đòn, tắt dần | trúng đòn, drop | kick, rattle, tilt | Ngay cú trúng đòn; hướng rung theo hướng đòn. | Rung suốt cảnh. |
 | [`hit_kick`](gif/hit_kick.gif) | Nảy khung và tách màu khi trúng đòn | trúng đòn | both, punch, split | Cú đánh thường; nhẹ hơn rung nên dùng được nhiều hơn. | Chồng lên flash trắng. |
 | [`hit_stop`](gif/hit_stop.gif) | Khựng hình ở đòn trúng | trúng đòn | hold, catch | Đòn cận chiến nặng. | Vắt qua chỗ cắt, hoặc khi nhạc đang chạy đều. |
-| [`speed_ramp`](gif/speed_ramp.gif) | Đổi tốc độ quanh cú đánh | trúng đòn, drop | land, rush, after | Khoảnh khắc đáng xem lại nhất của một pha. | Cú nào cũng chậm thì không cú nào đáng nhớ. |
+| [`speed_ramp`](gif/speed_ramp.gif) | Đổi tốc độ quanh cú đánh | trúng đòn, drop | land, rush, after | Khoảnh khắc đáng xem lại nhất của một pha. | Cận cảnh; cú nào cũng chậm thì không cú nào đáng nhớ. |
 | [`drift`](gif/drift.gif) | Trôi máy êm như cầm tay | cảnh lặng | hand, float | Cảnh tĩnh, chân dung trước giao tranh. | Nhanh hơn một nhịp mỗi giây: thành run máy. |
 | [`parallax`](gif/parallax.gif) | Parallax nhiều lớp | cảnh lặng | push, side, rise | Mở đầu, chân dung, ảnh nền tách lớp. | Cảnh 3D đã có máy di chuyển thật. |
 
 **Smooth shake khác rung trúng đòn ở đâu:** `hit_shake` nhanh (9–14 lần/giây) và nhỏ (0,4–1,4% bề ngang), bật ra ở cú đánh rồi tắt. `smooth_shake` chậm (3–5,5 lần/giây) và rộng (4–12%), lớn dần tới chỗ cắt rồi tắt ở cảnh sau. Hai cảnh đi chung một đường cong, chỗ cắt rơi vào lúc hình đi nhanh nhất nên bị nhòe che mất.
+
+## Góc máy nào dùng kỹ thuật nào
+
+Tool chỉ chọn trong bảng này. Khai góc máy cho từng clip: `"view": "top"`, `"side"`, `"close"` hoặc `"eyes"`. Ghi `use` sai góc thì báo lỗi kèm danh sách hợp; `"force": true` để vẫn dùng.
+
+| `view` | Là góc nào |
+|---|---|
+| `top` | Nhìn từ trên hoặc chéo cao, máy chúc từ 30° trở lên |
+| `side` | Ngang tầm, máy chúc dưới 30°, thấy cả người (tướng cao dưới 60% khung) |
+| `close` | Cận cảnh, chân dung (tướng cao từ 60% khung) |
+| `eyes` | Góc nhìn thứ nhất |
+
+| Chuyển cảnh | trên → trên | ngang → ngang | cận → cận | ngang → cận | cận → ngang | đổi góc khác |
+|---|---|---|---|---|---|---|
+| `punch_cut` | được | **hợp** | ít | **hợp** | – | – |
+| `slide` | **hợp** | ít | – | – | – | – |
+| `whip` | được | **hợp** | – | – | – | – |
+| `roll_cut` | **hợp** | – | – | – | – | – |
+| `smooth_shake` | **hợp** | – | – | – | – | – |
+| `flash_cut` | được | được | được | – | – | khi chiêu phủ kín khung |
+| `mask_reveal` | **hợp** | ít | ít | – | – | khi chiêu phủ kín khung |
+| `fore_wipe` | – | **hợp** | **hợp** | **hợp** | **hợp** | – |
+
+| Trúng đòn, cảnh lặng | nhìn từ trên | ngang tầm | cận cảnh | góc nhìn thứ nhất |
+|---|---|---|---|---|
+| `hit_shake` | **hợp** | được | ít, lực tối đa 0,4 | được, lực tối đa 0,5 |
+| `hit_kick` | **hợp** | **hợp** | được, lực tối đa 0,5 | được, lực tối đa 0,5 |
+| `hit_stop` | ít | **hợp** | **hợp** | – |
+| `speed_ramp` | **hợp** | **hợp** | – | – |
+| `drift` | được | **hợp** | **hợp** | – |
+| `parallax` | – | được | **hợp** | – |
+
+**Đổi góc máy thì cắt trơn.** Từ trên xuống ngang tầm, hay ra vào góc nhìn thứ nhất, bản thân góc máy đã là thay đổi lớn. Chỉ khi có chiêu phủ kín khung đúng chỗ cắt (mốc ghi `"burst": true`) mới dùng `flash_cut` hoặc `mask_reveal`.
+
+Vì sao, đo trên 15 cảnh của một phim:
+
+| | nhìn từ trên | ngang tầm | cận cảnh |
+|---|---|---|---|
+| Rìa xa nhất của khung cách máy gấp mấy lần tướng | 1,2 | 18 | 26 |
+| Tướng đi nhanh nhất trên khung, tính bằng chiều cao người mỗi giây | 1,44 | 0,66 | 0,03 |
+
+- Rung, trượt và xoay ở hậu kỳ dịch cả khung như một tấm phẳng. Nhìn từ trên thì gần và xa gần như bằng nhau, nên giống máy thật đang di chuyển. Ở ngang tầm và cận cảnh, máy thật sẽ làm tướng dịch nhiều hơn nền; dịch đều cả hai thì trông như lắc một tấm ảnh.
+- Đổi tốc độ chỉ thấy rõ khi tướng đi được một quãng trên khung. Cận cảnh thì máy bám theo người nên gần như không thấy. Muốn chậm ở cận cảnh, hãy render slow-motion cả cảnh.
+- Hai số đo trên là lý do chặn rung, trượt, xoay và đổi tốc độ. Các ô còn lại, cùng mức "được" và "ít", là đánh giá bằng mắt trên hình dựng thử; thấy không hợp thì sửa `suits` trong `techniques.json`.
+
+Tra nhanh: `python3 scripts/keyframes.py suits top` hoặc `suits side close`.
+
+## Combo
+
+Ghi `"combo": "top_chain"` vào clip, tool áp cả bộ cho chỗ cắt vào clip đó và các mốc bên trong. Xem cả chín: [sheet/combos.jpg](sheet/combos.jpg).
+
+| Combo | Dùng cho góc | Chỗ cắt | Trúng đòn | Cú hạ mạnh (từ 0,8) | Cảnh lặng | Khi nào |
+|---|---|---|---|---|---|---|
+| [`top_chain`](gif/combo_top_chain.gif) | top | `smooth_shake.sway` hoặc `smooth_shake.loop` | `hit_shake.kick` hoặc `hit_kick.punch` | `speed_ramp.land` + `hit_shake.rattle` | `drift.float` | Giao tranh liên tiếp trên bản đồ; khung chỉ dịch và xoay nhẹ nên vẫn đọc được vị trí. |
+| [`top_travel`](gif/combo_top_travel.gif) | top | `whip.late` hoặc `slide.overshoot` | `hit_kick.punch` | `hit_shake.kick` | `drift.float` | Hai pha ở hai nơi, hướng quất theo hướng tướng chạy. |
+| [`top_velocity`](gif/combo_top_velocity.gif) | top | `smooth_shake.sway` | `hit_kick.punch` | `speed_ramp.rush` | `drift.float` | Tướng đi được quãng dài trên khung nên thấy rõ nhanh, chậm; mỗi pha một lần đổi tốc độ. |
+| [`melee_side`](gif/combo_melee_side.gif) | side | `punch_cut.bounce` | `hit_shake.kick` hoặc `hit_kick.both` | `hit_stop.hold` + `hit_shake.kick` | `drift.hand` | Đòn chạm người nhìn rõ: khựng rồi giật theo hướng đòn. |
+| [`side_to_face`](gif/combo_side_to_face.gif) | side, close | `punch_cut.through` | `hit_kick.split` | `hit_stop.hold` | `drift.hand` | Cùng một tướng, cùng hướng nhìn, chỉ tiến gần lại. |
+| [`portrait`](gif/combo_portrait.gif) | close | `fore_wipe.rock` | `hit_kick.split` | `hit_stop.hold` | `drift.hand` | Mở đầu, trước và sau giao tranh. Muốn chậm thì render slow-motion cả cảnh, đừng đổi tốc độ giữa cảnh. |
+| [`change_angle`](gif/combo_change_angle.gif) | top, side, close, eyes | cắt trơn | `hit_kick.punch` | `hit_shake.kick` | `drift.hand` | Từ trên xuống ngang tầm, ra vào góc nhìn thứ nhất: cắt trơn, đúng lúc động tác bắt đầu. |
+| [`burst_change`](gif/combo_burst_change.gif) | top, side, close, eyes | `flash_cut.white` | `hit_kick.split` | `hit_shake.kick` | `drift.hand` | Chiêu phủ kín khung đúng chỗ cắt; mốc phải ghi "burst": true. |
+| [`theme_turn`](gif/combo_theme_turn.gif) | top | `mask_reveal.spread` | `hit_kick.punch` | `hit_shake.tilt` | `drift.float` | Cùng cảnh, hai bản màu; loang từ chỗ tướng ra chiêu hoặc gục. |
 
 ## Phong cách
 
@@ -71,7 +133,7 @@ Cùng clip, cùng mốc, bốn phong cách: [gif/styles.gif](gif/styles.gif), [s
 | `cinematic` | Êm, ít can thiệp, để góc máy kể chuyện | fore_wipe, hit_shake, mask_reveal | 55% cắt, 35% trúng đòn |
 | `theme` | Chiêu và chất liệu của tướng làm chuyển cảnh | mask_reveal, flash_cut, hit_shake | 25% cắt, 15% trúng đòn |
 
-Mốc để trống là cắt trơn hoặc không thêm hiệu ứng, để những chỗ còn lại nổi lên. Mốc có `strength` từ 0,9 không bao giờ bị bỏ trống. Tỉ lệ là trung bình trên nhiều seed, từng phim có thể lệch.
+Bảng tính cho các cảnh cùng góc máy; đổi góc thì theo bảng góc máy ở trên. Mốc để trống là cắt trơn hoặc không thêm hiệu ứng, để những chỗ còn lại nổi lên. Mốc có `strength` từ 0,9 không bao giờ bị bỏ trống. Tỉ lệ là trung bình trên nhiều seed, từng phim có thể lệch.
 
 ## Phần dư quanh khung
 
@@ -112,7 +174,7 @@ fps nguồn ≥ fps giao / tốc độ chậm nhất. Phim 30 fps chậm 0,3 l�
 
 1. Thêm một mục trong `techniques.json`: `for`, `use`, `avoid`, `variants`, và mỗi thông số `[thấp, cao, đơn vị, phụ thuộc]`.
 2. Viết một hàm cùng tên trong `scripts/keyframes.py`, trả về các track, rồi thêm vào `MAKERS`. Kỹ thuật cần soi gương mép thì thêm vào `MIRROR`.
-3. Thêm trọng số cho từng phong cách nếu muốn nó được chọn nhiều hay ít hơn mức 1.
+3. Điền `suits`: hợp với cặp góc nào (`cuts`) hoặc góc nào (`at`), rồi thêm trọng số cho từng phong cách nếu muốn nó được chọn nhiều hay ít hơn mức 1.
 4. Dựng GIF bằng lệnh bên dưới, thêm file vào `FILES` của `scripts/bootstrap.py` và một dòng trong bảng trên.
 5. Chạy `python3 scripts/bootstrap.py`. Test tự kiểm kỹ thuật mới: cùng seed ra cùng kết quả, giá trị trong khoảng, đầu cuối đứng yên, đủ phần dư, có GIF.
 

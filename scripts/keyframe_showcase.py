@@ -3,6 +3,7 @@
 
     python3 scripts/keyframe_showcase.py footage.json keyframes [technique ...]       writes gif/<technique>.gif and sheet/<technique>.jpg
     python3 scripts/keyframe_showcase.py footage.json keyframes --seed other          the same techniques, drawn differently
+    python3 scripts/keyframe_showcase.py footage.json keyframes --combos       every combo on clips of the angle it is for
     python3 scripts/keyframe_showcase.py footage.json keyframes --styles [--films folder]      one little film in every style: gif/styles.gif, sheet/styles.jpg
 
 All variants stand side by side: first in real time, then four times slower. footage.json names the clips (see keyframes/README.md).
@@ -23,6 +24,9 @@ from keyframes import CATALOG, REST, at, catalog, make, plan           # noqa: E
 
 INKS = ((255, 196, 92), (96, 208, 255), (255, 120, 140), (150, 230, 140), (205, 160, 255), (240, 240, 240))
 FONT = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/System/Library/Fonts/Supplemental/Arial Unicode.ttf", "C:/Windows/Fonts/segoeui.ttf") if Path(f).exists()), None)
+
+
+STYLES = json.loads(CATALOG.read_text(encoding="utf-8"))["styles"]
 
 
 def font(size):
@@ -122,12 +126,12 @@ def show(name, footage, folder, seed):
     return target.stat().st_size, [f"{v}: empty edge {f.empty:.2%}{''.join('; ' + n for n in f.notes)}" for v, f, _, _ in parts]
 
 
-def styled(style, footage, films, seed):
-    """The film of footage.json in one style: its small pictures, and what was chosen at every mark."""
+def styled(style, footage, films, seed, base=None):
+    """The film of footage.json in one style: its small pictures, and what was chosen at every mark. base: another little film, without a style."""
     cv2.setNumThreads(2)
-    base = footage["film"]
+    base = base or footage["film"]
     clips = [{"fps": footage["fps"], **c, "src": str(Path(footage["folder"]).expanduser() / c["src"])} for c in base["clips"]]
-    edit = plan({"fps": footage["fps"], "size": footage["size"], "seed": seed or base["seed"], "style": style, "clips": clips, "marks": base["marks"]})
+    edit = plan({"fps": footage["fps"], "size": footage["size"], "seed": seed or base["seed"], **({"style": style} if style in STYLES else {}), "clips": clips, "marks": base["marks"]})
     film = Film(edit, (480, round(240 * footage["size"][1] / footage["size"][0]) * 2))
     if films:
         films.mkdir(parents=True, exist_ok=True)
@@ -163,6 +167,34 @@ def styles(footage, folder, films, seed):
     Image.fromarray(np.vstack(rows)).save(folder / "sheet" / "styles.jpg", quality=84)
 
 
+def cells_of(pictures, chosen, marks, fps):
+    """Three moments around every mark, with what was made there."""
+    out = []
+    for frame in (round(m["at"] * fps) for m in marks):
+        names = " + ".join(f"{t} {v}" for f, t, v in chosen if f == frame) or "cắt trơn"
+        around = [np.asarray(Image.fromarray(pictures[min(max(frame + f, 0), len(pictures) - 1)]).resize((336, 140))) for f in (-3, 0, 4)]
+        out.append(np.vstack([label(names, 336, 20), *around]))
+    return np.hstack(out)
+
+
+def combos(footage, folder, seed):
+    """A little film for every combo: gif/combo_<name>.gif, sheet/combos.jpg."""
+    ready, wanted = json.loads(CATALOG.read_text(encoding="utf-8"))["combos"], footage["combos"]
+    with ProcessPoolExecutor(5) as pool:
+        made = dict(zip(wanted, pool.map(styled, wanted, *([v] * len(wanted) for v in (footage, None, seed)), wanted.values())))
+    rows, wide = [], 0
+    for name, (pictures, chosen, notes) in made.items():
+        print(f"{name}: " + ", ".join(f"{t} {v}" for _, t, v in chosen) + "".join(f"\n  ! {n}" for n in notes))
+        rows.append((label(f"{name}: {ready[name]['vi']}", 336 * 4, 26), cells_of(pictures, chosen, wanted[name]["marks"], footage["fps"])))
+        pages = [Image.fromarray(np.vstack([label(f"{name}: {ready[name]['vi']}", 480, 24), p])).resize((400, round(400 * (p.shape[0] + 24) / 480))) for p in pictures[::2]]
+        base = Image.fromarray(np.vstack([np.asarray(p) for p in pages[::6]])).quantize(80, dither=Image.Dither.NONE)
+        pages = [p.quantize(palette=base, dither=Image.Dither.NONE) for p in pages]
+        pages[0].save(folder / "gif" / f"combo_{name}.gif", save_all=True, append_images=pages[1:], duration=70, loop=0, optimize=False)
+    wide = max(r.shape[1] for _, r in rows)
+    fill = lambda p: np.pad(p, ((0, 0), (0, max(wide - p.shape[1], 0)), (0, 0)))[:, :wide]
+    Image.fromarray(np.vstack([fill(p) for row in rows for p in row])).save(folder / "sheet" / "combos.jpg", quality=84)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("footage", type=Path)
@@ -170,10 +202,13 @@ def main():
     parser.add_argument("names", nargs="*")
     parser.add_argument("--seed")
     parser.add_argument("--styles", action="store_true")
+    parser.add_argument("--combos", action="store_true", help="a little film for every combo")
     parser.add_argument("--films", type=Path, help="with --styles: also an .mp4 and the edit.json of every style")
     parser.add_argument("--jobs", type=int, default=6, help="techniques at a time; each needs up to 1 GB")
     args = parser.parse_args()
     footage = json.loads(args.footage.read_text(encoding="utf-8"))
+    if args.combos:
+        return combos(footage, args.folder, args.seed)
     if args.styles:
         return styles(footage, args.folder, args.films, args.seed)
     names = args.names or list(catalog())

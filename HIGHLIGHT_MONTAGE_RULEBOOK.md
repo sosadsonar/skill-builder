@@ -3,7 +3,7 @@
 
 | Field | Value |
 |---|---|
-| Document ID | `HM-RULEBOOK-1.3` |
+| Document ID | `HM-RULEBOOK-1.4` |
 | Date | 2026-12-25 |
 | Profile tham chiếu (`rulebook.json → profile`) | Engine **UE 5.6+** (Lumen HWRT, Nanite, PCG, First Person Rendering Beta) · Genre **Action/Shooter hybrid** (melee + gunplay) · Runtime **90 s** (allowed 60–120 s) · 16:9 · 4K60 final via Movie Render Queue, 1080p60 social cutdown |
 | Companion artifact | `rulebook.json` (schema 1.0.0) — machine-readable policy for Planner / Env Agent / Camera-Layout Agent / Character Animation Agent / Editor-Critic Agent |
@@ -279,6 +279,7 @@ Cách đọc bảng: **Condition / Trigger** = khi nào áp dụng · **Actionab
 | TR-19 | Chuyển cảnh và hiệu ứng trúng đòn ở hậu kỳ | Sinh keyframe bằng [scripts/keyframes.py](scripts/keyframes.py): mốc do người dựng hoặc trận đấu cho, kèm phong cách và seed. Xem `keyframes/gif/<kỹ thuật>.gif` trước khi chọn. Giữ `marks.json`, `edit.json` và seed cùng bản dựng. | Một con số cho mọi cú đánh; đoán mốc từ beat; bản dựng không làm lại được | `[H]` — [keyframes/README.md](keyframes/README.md) |
 | TR-20 | Rung, trượt, trôi máy, parallax | Không frame nào hở mép. Lấy phần dư từ chính hiệu ứng, ước lượng trước theo bảng đo. Tới khoảng **10%** thì phóng to hình; hơn nữa thì render rộng hơn hoặc dùng plate. | Một mức overscan cho mọi shot; góc đen khi rung | `[H]` — đo trên clip của một phim, xem [bảng](keyframes/README.md#phần-dư-quanh-khung) |
 | TR-21 | Slow-motion làm ở hậu kỳ | fps nguồn ≥ fps giao / tốc độ chậm nhất (30 fps ở 0,3× cần **100 fps**). Chỉ render các giây đó ở fps cao, hoặc giữ đoạn chậm đủ ngắn. | Một hình đứng 3–4 frame rồi gọi là slow-mo | `[H]` |
+| TR-22 | Chọn hiệu ứng hậu kỳ theo góc máy | Mỗi clip khai `view` (`top`, `side`, `close`, `eyes`), để `keyframes.py plan` tự chọn hoặc lấy một combo làm cho góc đó. Tra bằng `keyframes.py suits <góc> [<góc kế>]`. Đổi góc máy thì **cắt trơn**, trừ khi có chiêu phủ kín khung đúng chỗ cắt. Cận cảnh và góc nhìn thứ nhất không đổi tốc độ giữa cảnh; muốn chậm thì render chậm cả cảnh. | Smooth shake, trượt hay quất giữa top-down và ngang tầm; velocity trên chân dung; dùng `force` để tắt cảnh báo | `[H]` — bảng và số đo ở [keyframes/README.md](keyframes/README.md) |
 
 ### 2.9.3 Bảng tham số nhanh (đồng bộ với `rulebook.json → thresholds`)
 
@@ -468,6 +469,6 @@ Mục `must_pass` và `auto_fail` cụ thể nằm trong từng gate JSON. Check
 
 ## A.4 Quyết định phát hành
 
-- **Trạng thái:** Xuất bản v1.3 — dùng được làm blocking gate.
+- **Trạng thái:** Xuất bản v1.4 — dùng được làm blocking gate.
 - **Điều kiện tái duyệt:** đổi engine version, đổi genre/ratio/runtime, hoặc khi có profiling thực tế thay thế heuristic `[H]`.
 - **Bắt buộc:** mỗi lần chạy production, ghi lại profile hiệu lực, phiên bản `rulebook.json` + hash vào render manifest.

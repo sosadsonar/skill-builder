@@ -120,6 +120,7 @@
 - [ ] `TR-19` — transitions and hit effects in post · gate_owner: `editor_critic_agent` · proof: `<proof_uri>`
 - [ ] `TR-20` — shake, slide, drift or parallax · gate_owner: `editor_critic_agent` · proof: `<proof_uri>`
 - [ ] `TR-21` — slow motion made in post · gate_owner: `editor_critic_agent` · proof: `<proof_uri>`
+- [ ] `TR-22` — choosing a post move for a camera angle · gate_owner: `editor_critic_agent` · proof: `<proof_uri>`
 - [ ] `AN-01` — Locomotion có dịch chuyển · gate_owner: `character_animation_agent` · proof: `<proof_uri>`
 - [ ] `AN-02` — Combat blend, contact và IK · gate_owner: `character_animation_agent` · proof: `<proof_uri>`
 - [ ] `AN-03` — Aim offset, ADS và recoil · gate_owner: `character_animation_agent` · proof: `<proof_uri>`

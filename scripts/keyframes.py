@@ -3,12 +3,17 @@
 
     python3 scripts/keyframes.py list                                   the techniques, when to use them, their ranges
     python3 scripts/keyframes.py make hit_shake --strength .8 --seed film:3 [--variant kick] [--set far=.01] [-o k.json]
+    python3 scripts/keyframes.py suits top [close]                      what suits a camera angle, or a cut from one to another; the combos
     python3 scripts/keyframes.py plan marks.json -o edit.json           chooses and makes one effect for every mark
     python3 scripts/keyframes.py frames k.json                          one row per frame (CSV), for any other program
 
 marks.json: {"fps": 30, "size": [1920, 804], "seed": "film", "marks": [{"at": 12.4, "kind": "hit", "strength": .8, "direction": 20,
 "focus": [.4, .5], "use": "speed_ramp"}]}. The times come from the editor or from the match, never from guessing beats. "kind" is cut, hit, drop or
 calm; "cut": true when a hit or a drop is also a cut; "use" (a technique, or "none"), "variant" and "set" are optional and win over chance. "direction" is where things move on the screen (0 right, 90 down).
+
+Which move suits which camera is in techniques.json ("views", "combos", "suits" of every technique) and plan keeps to it: each of the "clips" says
+"view": top, side, close or eyes, and may name a "combo". Without clips: "views": [[0, "top"], [2.4, "close"]]. A cut between different angles
+stays plain, unless an effect fills the picture there ("burst": true on the mark). A "use" that does not suit is an error; "force": true insists.
 
 How a value is found: the range in keyframes/techniques.json, then the strength of the hit, the room to the neighbouring marks, and last a small
 draw from the seed. What belongs together is drawn together. The speed of a zoom is the same on both sides of a cut.
@@ -320,10 +325,11 @@ def manners(style):
     return ready.get(style, {})
 
 
-def make(name, *, seed="0", strength=.6, fps=30, size=(1920, 1080), room=(None, None), direction=0.0, focus=(.5, .5), variant=None, avoid=(), fixed=None, style=None):
+def make(name, *, seed="0", strength=.6, fps=30, size=(1920, 1080), room=(None, None), direction=0.0, focus=(.5, .5), variant=None, avoid=(), fixed=None, style=None, most=1.0):
     """One effect. room: seconds to the mark before and after; avoid: variants used just now; style: one of "styles" in the catalogue."""
     spec, manner = catalog()[name], manners(style)
     strength = round(min(max(strength + manner.get("strength", 0), 0), 1), 4)
+    strength = min(strength, most)
     pick = random.Random(f"{seed}|{name}|variant")
     names = list(spec["variants"])
     if variant and variant not in names:
@@ -396,33 +402,101 @@ def problems(effect):
     return out
 
 
+# --- which move suits which camera
+def suits(name, before, after, cut=False, burst=False):
+    """0 not allowed .. 1 and more; before and after: the views on both sides of the mark, None when nobody said."""
+    spec = catalog()[name]
+    if before is None or after is None:
+        return 1
+    if spec["kind"] == "transition":
+        table = spec["suits"]
+        return max(table["cuts"].get(f"{before}-{after}", 0), table.get("burst", 0) if burst else 0) if cut or before != after else table["cuts"].get(f"{after}-{after}", 0)
+    return spec["suits"]["at"].get(after, 0)
+
+
+def fitting(before, after, cut=False, burst=False, kinds=("cut", "hit", "drop", "calm")):
+    return [k for k, spec in catalog().items() if set(kinds) & set(spec["for"]) and suits(k, before, after, cut, burst)]
+
+
+def scenes(film):
+    """[(first second, view, combo)] from the clips, or from "views"."""
+    known, whole = json.loads(CATALOG.read_text(encoding="utf-8")), 0.0
+    out = [(row[0], row[1], row[2] if len(row) > 2 else None) for row in film.get("views", ())]
+    if not out:
+        for clip in film.get("clips", ()):
+            out.append((whole, clip.get("view"), clip.get("combo")))
+            whole += clip.get("long", 0)
+    for _, view, combo in out:
+        if view is not None and view not in known["views"]:
+            raise ValueError(f"no view {view}; there are {', '.join(k for k in known['views'] if k != 'note')}")
+        if combo is not None:
+            if combo not in known["combos"]:
+                raise ValueError(f"no combo {combo}; there are {', '.join(known['combos'])}")
+            if view not in known["combos"][combo]["views"]:
+                raise ValueError(f"combo {combo} is for {', '.join(known['combos'][combo]['views'])}, not for {view}")
+    return out
+
+
+def around(rows, second):
+    """(view before, view after, combo) of a moment."""
+    now = max([k for k, r in enumerate(rows) if r[0] <= second + .02], default=0)
+    if not rows:
+        return None, None, None
+    meets = now > 0 and abs(rows[now][0] - second) <= .02
+    return rows[now - 1 if meets else now][1], rows[now][1], rows[now][2]
+
+
 # --- a whole film
 def plan(film):
     """One effect for every mark, no variant twice in a row, and what the whole would do wrong."""
     marks = sorted(film["marks"], key=lambda m: m["at"])
     ready, fps, size, out, used, last = catalog(), film.get("fps", 30), film.get("size", [1920, 1080]), [], {}, None
     manner = manners(film.get("style"))
-    taste, plain = manner.get("weights", {}), manner.get("plain", {})
+    taste, plain, rows, combos = manner.get("weights", {}), manner.get("plain", {}), scenes(film), json.loads(CATALOG.read_text(encoding="utf-8"))["combos"]
+    found = [] if rows and all(r[1] for r in rows) else ["no \"view\" on every clip: nothing keeps a move away from a camera it does not suit"]
     for n, mark in enumerate(marks):
         kind, seed = mark.get("kind", "hit"), f"{film.get('seed', 0)}|{film.get('style') or ''}|{mark.get('id', n)}"
-        name = mark.get("use")
+        name, before, after, combo = mark.get("use"), *around(rows, mark["at"])
+        crossing, burst = kind == "cut" or bool(mark.get("cut")), bool(mark.get("burst"))      # a transition needs two shots that meet; only the flash does without
+        if not name and combo:                           # the combo of the shot that begins or goes on here
+            strong = kind != "calm" and mark.get("strength", .6) >= .8 and not (kind == "cut")
+            recipe = combos[combo]["cut" if kind == "cut" else "calm" if kind == "calm" else "strong" if strong else "hit"]
+            ready_made = [r for r in recipe if r == "none" or suits(r.split(".")[0], before, after, crossing, burst)]
+            if kind != "cut" and strong:
+                name = ready_made                        # all of them, on top of each other
+            else:
+                name = random.Random(f"{seed}|combo").choice(ready_made) if ready_made else "none"
         if name == "none" or not name and mark.get("strength", .6) < .9 and random.Random(f"{seed}|plain").random() < plain.get(kind, 0):
             continue                                     # a plain cut: what stands out needs something to stand out from
-        if not name:
-            crossing = kind == "cut" or mark.get("cut")          # a transition needs two shots that meet; only the flash does without
+        names = name if isinstance(name, list) else [name] if name else []
+        for one in names:
+            if one.split(".")[0] not in ready:
+                raise ValueError(f"no technique {one}; there are {', '.join(ready)}")
+            if not mark.get("force") and not suits(one.split(".")[0], before, after, crossing, burst):
+                there = f"a cut from {before} to {after}" if crossing and before != after else f"the view {after}"
+                can = [k for k in fitting(before, after, crossing, burst, (kind,))]
+                raise ValueError(f"{one} at {mark['at']} s does not suit {there}. Fitting: {', '.join(can) or 'a plain cut'} (\"use\": \"none\"). \"force\": true insists.")
+        if not names:
             pool = [k for k, spec in ready.items() if kind in spec["for"] and spec["kind"] != "layers"
                     and (spec["kind"] != "transition" or crossing or k == "flash_cut" and kind == "drop")]
-            weights = [taste.get(k, 1) * (.15 if k == last else 1) / (1 + .5 * len(used.get(k, []))) * (.25 if k == "speed_ramp" and mark.get("strength", .6) < .7 else 1) for k in pool]
-            name = random.Random(f"{seed}|technique").choices(pool, weights if any(weights) else None)[0]
+            pool = [k for k in pool if suits(k, before, after, crossing, burst)]
+            if not pool:
+                continue                                 # another angle: the cut itself is enough
+            weights = [taste.get(k, 1) * suits(k, before, after, crossing, burst) * (.15 if k == last else 1) / (1 + .5 * len(used.get(k, []))) * (.25 if k == "speed_ramp" and mark.get("strength", .6) < .7 else 1) for k in pool]
+            if not any(weights):
+                continue
+            names = random.Random(f"{seed}|technique").choices(pool, weights)
         room = [mark["at"] - marks[n - 1]["at"] if n else None, marks[n + 1]["at"] - mark["at"] if n + 1 < len(marks) else None]
         if kind == "calm":
             room[1] = mark.get("long", room[1])
-        effect = make(name, seed=seed, strength=mark.get("strength", .6), fps=fps, size=size, room=room, direction=mark.get("direction", 0.0), focus=mark.get("focus", (.5, .5)),
-                      variant=mark.get("variant"), avoid=used.get(name, [])[-1:], fixed=mark.get("set"), style=film.get("style"))
-        used.setdefault(name, []).append(effect["variant"])
-        last = name
-        out.append({"at": mark["at"], "mark": kind, **effect})
-    found = []
+        for one in names:
+            name, _, wanted = one.partition(".")
+            most = ready[name]["suits"].get("most", {}).get(after, 1) if not mark.get("force") else 1
+            effect = make(name, seed=seed, strength=mark.get("strength", .6), most=most, fps=fps, size=size, room=room, direction=mark.get("direction", 0.0), focus=mark.get("focus", (.5, .5)),
+                          variant=wanted or mark.get("variant"), avoid=used.get(name, [])[-1:], fixed=mark.get("set") if len(names) == 1 else None, style=film.get("style"))
+            used.setdefault(name, []).append(effect["variant"])
+            last = name
+            out.append({"at": mark["at"], "mark": kind, **({"view": after if before == after else f"{before}-{after}"} if after else {}), **effect})
     flashes = [e["at"] for e in out if e["technique"] == "flash_cut"]
     if any(sum(a <= b < a + 1 for b in flashes) > 3 for a in flashes):
         found.append("more than 3 flashes within a second: dangerous for people with photosensitive epilepsy")
@@ -444,6 +518,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="what", required=True)
     sub.add_parser("list")
+    fit = sub.add_parser("suits")
+    fit.add_argument("view")
+    fit.add_argument("to", nargs="?")
     one = sub.add_parser("make")
     one.add_argument("technique")
     one.add_argument("--seed", default="0")
@@ -471,6 +548,20 @@ def main():
             for name, spec in catalog().items():
                 print(f"{name:12s} {'/'.join(spec['for']):14s} {spec['vi']}\n{'':12s} variants {', '.join(spec['variants'])}; "
                       + ", ".join(f"{k} {lo:g}..{hi:g} {unit}" for k, (lo, hi, unit, _) in spec["params"].items()))
+            return
+        if args.what == "suits":
+            known, to = json.loads(CATALOG.read_text(encoding="utf-8")), args.to or args.view
+            for view in (args.view, to):
+                if view not in known["views"] or view == "note":
+                    raise ValueError(f"no view {view}; there are {', '.join(k for k in known['views'] if k != 'note')}")
+            show = lambda names: ", ".join(names) or "nothing: a plain cut"
+            print(f"cut {args.view} > {to}: {show([k for k in fitting(args.view, to, True, False, ('cut',))])}")
+            print(f"  with an effect that fills the picture: {show([k for k in fitting(args.view, to, True, True, ('cut',))])}")
+            for kind in ("hit", "calm"):
+                print(f"{kind} in {to}: {show([k for k in fitting(to, to, False, False, (kind,)) if catalog()[k]['kind'] != 'transition'])}")
+            for name, combo in known["combos"].items():
+                if to in combo["views"] and (args.view == to or combo["cut"] == ["none"] or any(suits(r.split('.')[0], args.view, to, True, name == "burst_change") for r in combo["cut"])):
+                    print(f"combo {name:13s} cut {' or '.join(combo['cut'])}; hit {' or '.join(combo['hit'])}; strong hit {' + '.join(combo['strong'])}; calm {' or '.join(combo['calm'])}\n{'':20s}{combo['use']}")
             return
         if args.what == "make":
             result = make(args.technique, seed=args.seed, strength=args.strength, fps=args.fps, size=[int(v) for v in args.size.split("x")], room=(args.before, args.after),
