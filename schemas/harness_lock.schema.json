@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Session-scoped montage harness lock",
+  "type": "object",
+  "required": ["manifest_version", "sessions"],
+  "properties": {
+    "manifest_version": { "const": 2 },
+    "sessions": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$" },
+      "additionalProperties": { "$ref": "#/$defs/session" }
+    }
+  },
+  "$defs": {
+    "ids": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)+$" },
+      "uniqueItems": true
+    },
+    "session": {
+      "type": "object",
+      "required": ["purpose", "slots"],
+      "properties": {
+        "purpose": { "type": "string", "minLength": 1 },
+        "engine_or_dcc": { "type": ["string", "null"] },
+        "evaluated_at": { "type": "string", "format": "date-time" },
+        "environment": { "type": "object" },
+        "checklist_ids": { "$ref": "#/$defs/ids", "minItems": 1 },
+        "delivery": {
+          "type": "object",
+          "properties": {
+            "sdr": { "type": "boolean" },
+            "hdr": { "type": "boolean" },
+            "vertical_9_16": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "slots": {
+          "type": "object",
+          "propertyNames": { "enum": ["harness_runtime", "schema_qa_runner", "media_diff_inspector", "dcc_bridge", "source_verifier"] },
+          "additionalProperties": { "$ref": "#/$defs/slot" }
+        }
+      }
+    },
+    "slot": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["locked", "blocked"] },
+        "tool": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "proof_items": { "$ref": "#/$defs/ids" }
+      },
+      "if": { "properties": { "status": { "const": "locked" } } },
+      "then": { "required": ["tool", "version"] },
+      "else": { "required": ["reason"] }
+    }
+  }
+}

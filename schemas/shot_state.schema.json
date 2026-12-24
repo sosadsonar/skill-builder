@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Highlight Montage shot or montage checklist state",
+  "type": "object",
+  "required": ["montage_id", "shot_id", "rulebook_version", "reset_count", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "montage_id": { "$ref": "#/$defs/pathId", "not": { "const": "_harness" } },
+    "session_id": { "$ref": "#/$defs/pathId" },
+    "shot_id": {
+      "description": "Use _montage for the montage-wide checklist.",
+      "$ref": "#/$defs/pathId"
+    },
+    "rulebook_version": { "type": "string", "minLength": 1 },
+    "reset_count": { "type": "integer", "minimum": 0 },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Each id must occur only once in an instance. File existence and evidence approval are checked outside JSON Schema.",
+      "items": { "$ref": "#/$defs/item" }
+    }
+  },
+  "$defs": {
+    "pathId": { "type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$" },
+    "item": {
+      "type": "object",
+      "required": ["id", "owner", "status", "proof_uri", "verified_by", "checked_at", "note"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)+$" },
+        "owner": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["todo", "pass", "fail", "blocked"] },
+        "proof_uri": {
+          "description": "Path to a local proof file relative to the workspace root.",
+          "type": ["string", "null"]
+        },
+        "proof_sha256": {
+          "description": "SHA-256 of the approved file, recorded on successful sync and cleared by reset.",
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "verified_by": { "type": ["string", "null"] },
+        "checked_at": { "type": ["string", "null"], "format": "date-time" },
+        "note": { "type": "string" }
+      },
+      "if": { "properties": { "status": { "const": "pass" } } },
+      "then": {
+        "properties": {
+          "proof_uri": { "type": "string", "minLength": 1 },
+          "verified_by": { "type": "string", "pattern": "^editor_critic_agent:[^\\s<>]+$" },
+          "checked_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

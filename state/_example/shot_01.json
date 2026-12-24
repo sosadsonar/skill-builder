@@ -1,0 +1,1358 @@
+{
+  "montage_id": "_example",
+  "shot_id": "shot_01",
+  "rulebook_version": "HM-RULEBOOK-1.2",
+  "reset_count": 0,
+  "items": [
+    {
+      "id": "QA-PLANNER",
+      "owner": "planner",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "QA-ENV",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "QA-CAMERA",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "QA-ANIMATION",
+      "owner": "character_animation_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "QA-CRITIC",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "N-01",
+      "owner": "planner",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "N-02",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "N-03",
+      "owner": "planner",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "N-04",
+      "owner": "planner",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "N-05",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "N-06",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "N-07",
+      "owner": "planner",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "N-08",
+      "owner": "planner",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "N-09",
+      "owner": "planner",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "N-10",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "N-11",
+      "owner": "planner",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "N-12",
+      "owner": "planner",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "S-01",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "S-02",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "S-03",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "S-04",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "S-05",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "S-06",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "S-07",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "S-08",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "S-09",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "S-10",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "S-11",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "S-12",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "E-01",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "E-02",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "E-03",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "E-04",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "E-05",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "E-06",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "E-07",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "E-08",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "E-09",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "E-10",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "E-11",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "P-01",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "P-02",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "P-03",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "P-04",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "P-05",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "P-06",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "P-07",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "P-08",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "P-09",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "P-10",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "P-11",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "P-12",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "P-13",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-01",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-02",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-03",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-04",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-05",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-06",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-07",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-08",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-09",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-10",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-11",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-12",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-13",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-14",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-15",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "C-16",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "XD-01",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "XD-02",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "XD-03",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "XD-04",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "XD-05",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "XD-06",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "XD-07",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "XD-08",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "XD-09",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "XD-10",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "OC-01",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "OC-02",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "OC-03",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "OC-04",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "OC-05",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "OC-06",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "OC-07",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "OC-08",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "OC-09",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "OC-10",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-01",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-02",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-03",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-04",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-05",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-06",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-07",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-08",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-09",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-10",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-11",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-12",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-13",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-14",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-15",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-16",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-17",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "TR-18",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "AN-01",
+      "owner": "character_animation_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "AN-02",
+      "owner": "character_animation_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "AN-03",
+      "owner": "character_animation_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "AN-04",
+      "owner": "character_animation_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "AN-05",
+      "owner": "character_animation_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CD-01",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CD-02",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CD-03",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CD-04",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "HW-01",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "HW-02",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "HW-03",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "EMR-01",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "EMR-02",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "EMR-03",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "EMR-04",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "EMR-05",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "EMR-06",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "EMR-07",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "EMR-08",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "EMR-09",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "EMR-10",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "EMR-11",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "EMR-12",
+      "owner": "env_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "AC-OCC-01",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "AC-OCC-02",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "AC-OCC-03",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "AC-OCC-04",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "AC-OCC-05",
+      "owner": "camera_layout_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-01",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-02",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-03",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-04",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-05",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-06",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-07",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-08",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-09",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-10",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-11",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-12",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-13",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    },
+    {
+      "id": "CF-14",
+      "owner": "editor_critic_agent",
+      "status": "todo",
+      "proof_uri": null,
+      "verified_by": null,
+      "checked_at": null,
+      "note": ""
+    }
+  ]
+}

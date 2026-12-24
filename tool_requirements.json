@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "lock_path": "state/_harness/harness.lock.json",
+  "lock_schema": "schemas/harness_lock.schema.json",
+  "selection": {
+    "scope": "user_session",
+    "default_engine_or_dcc": null,
+    "default_active_slots": [],
+    "prefer_available_tools": true,
+    "acquisition": "explicit_user_request_only"
+  },
+  "criteria": [
+    "maintainer and release activity",
+    "benchmark or independently documented adoption",
+    "license compatibility",
+    "OS, architecture and compatibility with the user-selected engine or DCC and version",
+    "security, sandboxing, network access and telemetry",
+    "reproducible acquisition and operating overhead"
+  ],
+  "capabilities": {
+    "harness_runtime": {
+      "needs": ["orchestration", "sub-agent routing where supported", "state and gate enforcement", "bounded deterministic retries"]
+    },
+    "schema_qa_runner": {
+      "needs": ["JSON Schema Draft 2020-12 validation", "proof path containment", "evidence hash checks"]
+    },
+    "media_diff_inspector": {
+      "needs": ["frame comparison", "contact sheets", "audio-sync inspection", "LUT or color-transform verification artifacts"]
+    },
+    "dcc_bridge": {
+      "needs": ["engine or DCC automation for the requested workflow", "supported CLI or scripting interface", "render, export, or build logs as needed"]
+    },
+    "source_verifier": {
+      "needs": ["primary documentation lookup", "archive lookup", "source date and access status recording"]
+    }
+  }
+}

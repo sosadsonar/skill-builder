@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Check a portable skill bundle and optionally copy it to a new directory."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+FILES = (
+    "SKILL.md", "README.md", "HIGHLIGHT_MONTAGE_RULEBOOK.md",
+    "rulebook.json", "tool_requirements.json",
+    "templates/shot_checklist.template.md",
+    "schemas/shot_state.schema.json", "schemas/harness_lock.schema.json",
+    "state/_example/shot_01.json",
+    "scripts/bootstrap.py", "scripts/reset_state.py", "tests/test_checklist.py",
+)
+
+
+def check_bundle(root):
+    data = {}
+    for name in FILES:
+        path = root / name
+        if not path.is_file() or path.is_symlink() or path.resolve() != path or not path.stat().st_size:
+            raise ValueError(f"Missing or invalid bundle file: {name}")
+        if path.suffix == ".json":
+            with path.open(encoding="utf-8") as source:
+                data[name] = json.load(source)
+
+    try:
+        from jsonschema import Draft202012Validator, FormatChecker
+    except ImportError:
+        print("JSON parsed. Schema checks skipped because jsonschema is unavailable.")
+    else:
+        from jsonschema.exceptions import ValidationError, SchemaError
+
+        manifest = data["tool_requirements.json"]
+        checks = (
+            ("schemas/shot_state.schema.json", data["state/_example/shot_01.json"]),
+            (manifest["lock_schema"], {"manifest_version": manifest["schema_version"], "sessions": {}}),
+        )
+        for name, example in checks:
+            schema = data[name]
+            try:
+                Draft202012Validator.check_schema(schema)
+                Draft202012Validator(schema, format_checker=FormatChecker()).validate(example)
+            except (SchemaError, ValidationError) as error:
+                raise ValueError(f"{name}: {error.message}") from error
+        print("JSON and both schemas passed.")
+    subprocess.run(
+        [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-v"],
+        cwd=root, env=dict(os.environ, RULEBOOK_ROOT=str(root)), check=True,
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--install-to", type=Path, help="new skill directory, relative to the current directory")
+    args = parser.parse_args()
+    try:
+        check_bundle(ROOT)
+        if args.install_to is None:
+            return
+        target = args.install_to.absolute()
+        if target.exists() or target.is_symlink():
+            raise ValueError(f"Destination already exists: {target}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=target.parent) as stage:
+            draft = Path(stage) / "skill-builder"
+            for name in FILES:
+                path = draft / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / name, path)
+            draft.rename(target)
+        print(f"Installed local skill bundle at {target}")
+    except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as error:
+        parser.exit(1, f"error: {error}\n")
+
+
+if __name__ == "__main__":
+    main()
