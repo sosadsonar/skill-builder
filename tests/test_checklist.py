@@ -57,7 +57,7 @@ class ChecklistTest(unittest.TestCase):
 
     def test_proof_change_invalidates_gate_and_reset_preserves_snapshot(self):
         self.invoke("--from-template")
-        self.assertEqual(len(self.items()), 150)
+        self.assertEqual(len(self.items()), 156)
         self.approve("QA-ANIMATION")
         self.assertEqual(self.items()["QA-ANIMATION"]["status"], "blocked")
         self.approve("QA-ANIMATION", "AN-01", "AN-02", "AN-03", "AN-04", "AN-05")

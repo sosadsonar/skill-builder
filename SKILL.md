@@ -1,6 +1,6 @@
 ---
 name: skill-builder
-description: Plan and QA highlight montages with proof-backed shot and montage checklists and session-scoped harness tooling. Use for montage workflows, tool selection, or harness re-audits. Includes a UE5 production profile.
+description: Plan, edit and QA highlight montages with proof-backed checklists, seeded keyframes for transitions, hits, speed ramps and parallax (a GIF for each), and session-scoped harness tooling. Use for montage workflows, post-production animation, tool selection, or harness re-audits. Includes a UE5 production profile and MOBA overrides.
 ---
 
 # Highlight Montage
@@ -10,6 +10,8 @@ Resolve `RULEBOOK_ROOT` from the environment or this directory. Load only the se
 - For reset and sync, use the [commands](README.md#reset-và-lưu-bản-cũ) and [state schema](schemas/shot_state.schema.json). The script loads the catalog itself.
 - For QA, look up the selected IDs, owner gates and relevant thresholds in [rulebook.json](rulebook.json). For other engines or DCCs, use the project policy and applicable general criteria.
 - For production details, search [the UE5 rulebook](HIGHLIGHT_MONTAGE_RULEBOOK.md) by ID. Use §§2.1–2.6 for the core layers, §§2.7–2.10 for camera, editing and readiness, §§2.11–2.13 for animation, color and hardware. Consult Part 1 for source checks, Part 3 for conflicts and Part 4 for gate mapping.
+- For transitions, shakes, speed ramps, parallax or any other post-production move, read [keyframes/README.md](keyframes/README.md). Look at `keyframes/sheet/<technique>.jpg` (or the GIF) before choosing. Generate with `scripts/keyframes.py` from marks the user or the match gives, a style and a seed; do not invent fixed numbers. Render or check with `scripts/keyframe_render.py`.
+- For montages of MOBA replays, apply `profile_overrides.moba_highlight` in [rulebook.json](rulebook.json) (§2.9.4). A raw export for an editor gets none of these effects: constant speed, no added blur, shake or bars.
 
 ## Harness Tool Discovery & Acquisition Contract
 

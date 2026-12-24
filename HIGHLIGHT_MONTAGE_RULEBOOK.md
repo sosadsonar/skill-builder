@@ -3,8 +3,8 @@
 
 | Field | Value |
 |---|---|
-| Document ID | `HM-RULEBOOK-1.2` |
-| Date | 2026-12-24 |
+| Document ID | `HM-RULEBOOK-1.3` |
+| Date | 2026-12-25 |
 | Profile tham chiếu (`rulebook.json → profile`) | Engine **UE 5.6+** (Lumen HWRT, Nanite, PCG, First Person Rendering Beta) · Genre **Action/Shooter hybrid** (melee + gunplay) · Runtime **90 s** (allowed 60–120 s) · 16:9 · 4K60 final via Movie Render Queue, 1080p60 social cutdown |
 | Companion artifact | `rulebook.json` (schema 1.0.0) — machine-readable policy for Planner / Env Agent / Camera-Layout Agent / Character Animation Agent / Editor-Critic Agent |
 | Scope | 5 layers: Narrative & Montage Direction · Core 3D & Surface Craft · Macro Environment & Worldbuilding · Procedural & Scattering · Cinematography, Camera & Post |
@@ -104,6 +104,9 @@ Cách đọc bảng: **Condition / Trigger** = khi nào áp dụng · **Actionab
 | N-10 | Audio-visual sync | Mỗi hành động mạnh trên hình có SFX khớp trong **±3 frame**; mỗi SFX mạnh có nguyên nhân nhìn thấy trong ±3 frame. | Montage chỉ có nhạc, cú đấm không có tiếng, tiếng nổ không khớp hình | `[H]` |
 | N-11 | Nội dung nhấp nháy | Đếm cả flash cục bộ và flash đỏ trong mọi cửa sổ trượt một giây, kể cả qua cut và khi hình đang freeze. Giới hạn dự án là **3 flash**. Xuất bản no-flash khi có yêu cầu. | Strobe impact flash, chuỗi frame trắng liên tiếp | `[H]` quy ước dự án dựa trên S10 |
 | N-12 | Text on-screen | ≤ 1 text element mỗi 8 s; hiển thị ≥ 0.8 s; không che mặt/vũ khí focal; không đấu với cut cùng lúc. | Text trên mọi shot hoặc flash 0.3 s | `[H]` |
+| N-13 | Đoạn giao tranh hoặc solo trong highlight MOBA | Năm nhịp: **báo hiệu → giới thiệu hai bên → đấu → đỉnh → dư âm**. Cận cảnh nằm ở các nhịp quanh trận đấu; lúc trao đòn giữ góc trên cao hoặc 3/4 cao để đọc được ai đánh ai. Vào giao tranh qua một chiêu hoặc vật tiền cảnh. | Cận cảnh ngay lúc trao đòn; trận nào cũng cùng một thứ tự | `[H]` — video Frieren LoL do người dùng đưa |
+| N-14 | Thanh máu trên hình | **Mặc định tắt.** Khi cần thì là lớp trong suốt riêng, có mốc bắt đầu và kết thúc, dùng được ở mọi góc máy; máu và vị trí lấy từ trận, không vẽ áng chừng. Hiện/ẩn dần **4–8 frame**. Nhuộm theo cảnh nhưng vẫn phân biệt được phe. | Nướng thanh máu vào hình; để suốt phim; nhuộm đến mức không rõ phe | `[H]` |
+| N-15 | Theme/sân khấu của một tướng | Có diễn tiến: bắt đầu từ đâu, lan thế nào, cái gì giải nó (tướng chết, mạng hạ cuối hoặc hết phim). So **3 hướng** bằng ảnh tĩnh trước khi render. Solo có hướng riêng. | Theme bật tắt theo cut không lý do; một prompt dùng cho cả phim lẫn solo | `[H]` |
 
 ## 2.2 Layer 2 — Core 3D & Surface Craft
 
@@ -273,6 +276,9 @@ Cách đọc bảng: **Condition / Trigger** = khi nào áp dụng · **Actionab
 | TR-16 | Graph editor tangents | Camera rail/key: Bezier auto-clamped; không linear trừ track tốc độ đều cố ý; căn tangent để cung mượt (không S-wobble); không key noise lên transform — dùng CameraShakeBase cộng dồn. | Bật/tắt tangent lung tung → camera "sóng"; shake nướng vào curve không tắt được | `[H]` |
 | TR-17 | Dolly-zoom | Nếu đổi focal length giữa shot, bù bằng dolly để giữ kích thước chủ thể, trừ khi muốn hiệu ứng vertigo có chủ đích. | Zoom đơn thuần = "video quay tay" | `[H]` |
 | TR-18 | Bake & reduce | Sau polish, bake 1 key/frame nếu engine/tool cần; nếu không, giữ curve editable; focal/zoom key phải nằm cùng track thời gian với camera move. | Nướng sớm rồi không sửa được nhịp | `[H]` |
+| TR-19 | Chuyển cảnh và hiệu ứng trúng đòn ở hậu kỳ | Sinh keyframe bằng [scripts/keyframes.py](scripts/keyframes.py): mốc do người dựng hoặc trận đấu cho, kèm phong cách và seed. Xem `keyframes/gif/<kỹ thuật>.gif` trước khi chọn. Giữ `marks.json`, `edit.json` và seed cùng bản dựng. | Một con số cho mọi cú đánh; đoán mốc từ beat; bản dựng không làm lại được | `[H]` — [keyframes/README.md](keyframes/README.md) |
+| TR-20 | Rung, trượt, trôi máy, parallax | Không frame nào hở mép. Lấy phần dư từ chính hiệu ứng, ước lượng trước theo bảng đo. Tới khoảng **10%** thì phóng to hình; hơn nữa thì render rộng hơn hoặc dùng plate. | Một mức overscan cho mọi shot; góc đen khi rung | `[H]` — đo trên clip của một phim, xem [bảng](keyframes/README.md#phần-dư-quanh-khung) |
+| TR-21 | Slow-motion làm ở hậu kỳ | fps nguồn ≥ fps giao / tốc độ chậm nhất (30 fps ở 0,3× cần **100 fps**). Chỉ render các giây đó ở fps cao, hoặc giữ đoạn chậm đủ ngắn. | Một hình đứng 3–4 frame rồi gọi là slow-mo | `[H]` |
 
 ### 2.9.3 Bảng tham số nhanh (đồng bộ với `rulebook.json → thresholds`)
 
@@ -284,6 +290,16 @@ Cách đọc bảng: **Condition / Trigger** = khi nào áp dụng · **Actionab
 | Match cut | screen pos ±10% · motion dir ±15° · cut 1–3 frame quanh peak motion | `[H]` |
 | Beat sync | action 0 frame · music ±2 frame · fail ≥3 frame | `[H]` |
 | Shutter | 180°: 1/48–1/50 @24 fps · 1/120 @60 fps | `[H]` |
+
+### 2.9.4 Profile highlight MOBA
+
+`rulebook.json → profile_overrides.moba_highlight` thay mặc định khi phiên chọn profile này. Các số là heuristic `[H]` rút từ một phim đã làm và một video tham khảo.
+
+| Rule | Mặc định | MOBA | Lý do |
+|---|---|---|---|
+| C-15 | cao 40–120 m, 2–8 s | cao **17–36 m**, 2–12 s | Tướng cao khoảng 2 m, ở 40 m trở lên không đọc được đòn |
+| TR-04 | ≤ 1–2 ramp / 30 s | ≤ **4** ramp / 30 s | Montage velocity đặt nhịp ở tốc độ |
+| TR-09 | cấm whip trong top-down | cho phép whip **giữa hai shot** | Lệnh cấm nhắm vào máy quất ngay trong shot top-down |
 
 ## 2.10 Environment-to-Montage Readiness Checklist
 
@@ -452,6 +468,6 @@ Mục `must_pass` và `auto_fail` cụ thể nằm trong từng gate JSON. Check
 
 ## A.4 Quyết định phát hành
 
-- **Trạng thái:** Xuất bản v1.2 — dùng được làm blocking gate.
+- **Trạng thái:** Xuất bản v1.3 — dùng được làm blocking gate.
 - **Điều kiện tái duyệt:** đổi engine version, đổi genre/ratio/runtime, hoặc khi có profiling thực tế thay thế heuristic `[H]`.
 - **Bắt buộc:** mỗi lần chạy production, ghi lại profile hiệu lực, phiên bản `rulebook.json` + hash vào render manifest.

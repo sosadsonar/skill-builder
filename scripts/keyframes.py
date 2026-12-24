@@ -1,0 +1,495 @@
+#!/usr/bin/env python3
+"""Keyframes for cuts and hits: ranges instead of fixed numbers, the same seed always gives the same keyframes.
+
+    python3 scripts/keyframes.py list                                   the techniques, when to use them, their ranges
+    python3 scripts/keyframes.py make hit_shake --strength .8 --seed film:3 [--variant kick] [--set far=.01] [-o k.json]
+    python3 scripts/keyframes.py plan marks.json -o edit.json           chooses and makes one effect for every mark
+    python3 scripts/keyframes.py frames k.json                          one row per frame (CSV), for any other program
+
+marks.json: {"fps": 30, "size": [1920, 804], "seed": "film", "marks": [{"at": 12.4, "kind": "hit", "strength": .8, "direction": 20,
+"focus": [.4, .5], "use": "speed_ramp"}]}. The times come from the editor or from the match, never from guessing beats. "kind" is cut, hit, drop or
+calm; "cut": true when a hit or a drop is also a cut; "use" (a technique, or "none"), "variant" and "set" are optional and win over chance. "direction" is where things move on the screen (0 right, 90 down).
+
+How a value is found: the range in keyframes/techniques.json, then the strength of the hit, the room to the neighbouring marks, and last a small
+draw from the seed. What belongs together is drawn together. The speed of a zoom is the same on both sides of a cut.
+Result: {"tracks": {"a.scale": [[frame, value, [x1, y1, x2, y2]], ...]}} with frame 0 at the mark; the four numbers are the cubic Bezier
+that leads to that key, as in CSS, After Effects, Blender and Unreal. a is the picture before the cut, b the one after it. x is a share of the
+width, y of the height. "margin" is how much bigger than the frame the picture has to be so that no edge shows. Only Python is needed.
+"""
+import argparse
+import csv
+import json
+import math
+from pathlib import Path
+import random
+import sys
+
+CATALOG = Path(__file__).resolve().parents[1] / "keyframes" / "techniques.json"
+LINE, IN, OUT, BOTH = (0, 0, 1, 1), (.60, 0, .85, .40), (.15, .60, .40, 1), (.42, 0, .30, 1)
+BOTH_WAYS = (.37, 0, .63, 1)                # from one end of a swing to the other, as a sine
+REST = {"scale": 1.0, "x": 0.0, "y": 0.0, "rot": 0.0, "skew": 0.0, "speed": 1.0, "white": 0.0, "dark": 0.0, "gain": 1.0, "split": 0.0}
+ROOM = .45                                # share of the time to the next mark that an effect may take
+
+
+def bezier(curve, x):
+    """The height of a cubic Bezier from 0, 0 to 1, 1 at x."""
+    x1, y1, x2, y2 = curve
+    if tuple(curve) == LINE or x <= 0 or x >= 1:
+        return min(max(x, 0.0), 1.0)
+    low, high = 0.0, 1.0
+    for _ in range(40):
+        t = (low + high) / 2
+        if 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t * t * x2 + t ** 3 < x:
+            low = t
+        else:
+            high = t
+    return 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t * t * y2 + t ** 3
+
+
+def value(keys, frame):
+    """A track at any frame, also between two; before the first and after the last key it stands still. Two keys on one frame are a jump."""
+    k = sum(1 for key in keys if key[0] <= frame) - 1
+    if k < 0:
+        return keys[0][1]
+    if k == len(keys) - 1:
+        return keys[-1][1]
+    (f0, v0, _), (f1, v1, curve) = keys[k], keys[k + 1]
+    return v0 + (v1 - v0) * bezier(curve, (frame - f0) / (f1 - f0))
+
+
+def at(effect, name, frame):
+    keys = effect["tracks"].get(name)
+    return value(keys, frame) if keys else REST[name.split(".")[-1]]
+
+
+class Draw:
+    """Values out of the ranges: strength and room first, chance last."""
+
+    def __init__(self, spec, seed, strength, room, fps, fixed, pace=None):
+        self.spec, self.chance, self.strength, self.room, self.fps, self.fixed = spec, random.Random(seed), strength, room, fps, dict(fixed)
+        self.pace, self.got, self.notes = self.chance.random(), {}, []
+        if pace is not None:
+            self.pace = (self.pace + pace) / 2
+        unknown = set(self.fixed) - set(spec["params"])
+        if unknown:
+            raise ValueError(f"no parameter {', '.join(sorted(unknown))}; there are {', '.join(spec['params'])}")
+
+    def __call__(self, name):
+        if name in self.got:
+            return self.got[name]
+        low, high, unit, by = self.spec["params"][name]
+        free = self.chance.random()                      # drawn even if not needed: one fixed value does not change the others
+        share = {"strength": self.strength + (free - .5) * .3, "-strength": 1 - self.strength + (free - .5) * .3, "pace": .7 * self.pace + .3 * free, "free": free}[by]
+        out = low + (high - low) * min(max(share, 0), 1)
+        if name in self.fixed:
+            out = float(self.fixed[name])
+            if not low <= out <= high:
+                self.notes.append(f"{name} {out:g} is outside of the range {low:g} to {high:g}")
+        self.got[name] = out
+        return out
+
+    def times(self, before=(), after=()):
+        """Lengths in frames; all shortened together when a neighbour is close."""
+        out = {}
+        for names, room in ((before, self.room[0]), (after, self.room[1])):
+            long = sum(self(n) for n in names)
+            squeeze = min(1.0, room * ROOM / long) if room and long else 1.0
+            if squeeze < .6:
+                self.notes.append(f"only {room:.2f} s to the next mark: {' + '.join(names)} cut to {squeeze:.0%}; a plain cut may be better")
+            for n in names:
+                self.got[n] = self(n) * squeeze
+                out[n] = max(1, round(self.got[n] * self.fps))
+        return [out[n] for n in (*before, *after)]
+
+    def curve(self, base):
+        """A little different every time, never so much that it stops being the same kind of curve."""
+        x1, y1, x2, y2 = base
+        move = lambda v: min(max(v + (self.chance.random() - .5) * .08, 0), 1) if 0 < v < 1 else v
+        return tuple(round(v, 4) for v in (move(x1), y1, move(x2), y2))
+
+
+def leave(curve):
+    """How fast a curve ends, per unit of its length."""
+    return (1 - curve[3]) / max(1 - curve[2], 1e-3)
+
+
+def arrive(speed, base=OUT):
+    """OUT with a given speed at its start."""
+    x1 = min(base[0], .98 / max(speed, 1e-3))
+    return (round(x1, 4), round(min(speed * x1, 1), 4), base[2], base[3])
+
+
+def side(c):
+    """The nearest of right, down, left, up as (dx, dy)."""
+    return ((1, 0), (0, 1), (-1, 0), (0, -1))[round(c["direction"] / 90) % 4]
+
+
+def heading(c):
+    angle = math.radians(c["direction"])
+    return math.cos(angle), math.sin(angle)
+
+
+# --- the techniques: each returns its tracks
+def punch_cut(d, c):
+    before, after = d.times(["before"], ["after"])
+    curve, a, b = d.curve(IN), d("deep"), d("deep_b")
+    speed = a * leave(curve) / before / (1 + a)          # share of the size per frame at the cut
+    if c["variant"] == "bounce":
+        return {"a.scale": [[-before, 1, LINE], [0, 1 + a, curve]], "b.scale": [[0, 1 + b, LINE], [after, 1, arrive(speed * (1 + b) * after / b)]]}
+    return {"a.scale": [[-before, 1, LINE], [0, 1 + a, curve]], "b.scale": [[0, 1, LINE], [after, 1 + b, arrive(speed * after / b)], [round(after * 2.5), 1, BOTH]]}
+
+
+def slide(d, c):
+    long, = d.times(after=["long"])
+    first, last = -math.floor(long / 2), math.ceil(long / 2)
+    (dx, dy), skew = side(c), d("skew")
+    over = d("over") if c["variant"] == "overshoot" else 0.0
+    name, sign = ("x", dx) if dx else ("y", dy)
+    curve = d.curve((.55, 0, .20, 1))
+    rows = lambda start: [[first, start, LINE], [last, start + sign * (1 + over), curve], *([[last + max(2, round(long * .6)), start + sign, BOTH]] if over else [])]
+    tilt = [[first, 0, LINE], [(first + last) / 2, -sign * skew if dx else 0, BOTH], [last, 0, BOTH]]
+    return {f"a.{name}": rows(0), f"b.{name}": rows(-sign), "a.skew": tilt, "b.skew": tilt}
+
+
+def whip(d, c):
+    before, after = d.times(["before"], ["after"])
+    (dx, dy), far, roll = heading(c), d("far"), d("roll") * d.chance.choice((-1, 1))
+    curve = d.curve(IN)
+    back = far * (1.0 if c["variant"] == "even" else .75)
+    soft = arrive(far * leave(curve) / before * after / back)
+    out = {}
+    for name, part in (("x", dx), ("y", dy * c["size"][0] / c["size"][1])):
+        out[f"a.{name}"] = [[-before, 0, LINE], [0, part * far, curve]]
+        out[f"b.{name}"] = [[0, -part * back, LINE], [after, 0, soft]]
+    return {**out, "a.rot": [[-before, 0, LINE], [0, roll, curve]], "b.rot": [[0, roll * .6, LINE], [after, 0, OUT]]}
+
+
+def roll_cut(d, c):
+    before, after = d.times(["before"], ["after"])
+    turn, curve, deep = d("turn") * d.chance.choice((-1, 1)), d.curve(IN), d("deep")
+    back = turn * .7
+    out = {"a.rot": [[-before, 0, LINE], [0, turn, curve]], "b.rot": [[0, -back, LINE], [after, 0, arrive(abs(turn) * leave(curve) / before * after / abs(back))]]}
+    if c["variant"] == "zoom":
+        out.update({"a.scale": [[-before, 1, LINE], [0, 1 + deep, curve]], "b.scale": [[0, 1 + deep, LINE], [after, 1, OUT]]})
+    return out
+
+
+def smooth_shake(d, c):
+    """Swings that grow into the cut and die away after it, on one line for both pictures: the cut falls where the swing is fastest."""
+    before, after = d.times(["before"], ["after"])
+    kind, tall = c["variant"], c["size"][0] / c["size"][1]
+    far, turn, deep, sign = d("far"), d("turn"), d("deep"), d.chance.choice((-1, 1))
+    half = max(3, round(c["fps"] / d("beat") / 2))       # frames from one end of a swing to the other
+    (dx, dy), (sx, sy, sr) = heading(c), {"sway": (1, .35, .5), "loop": (.8, .8, .5), "roll": (.35, .25, 1)}[kind]
+    ends = [f for f in (-half / 2 - half * k for k in range(9)) if f > -before] [::-1] + [half / 2 + half * k for k in range(9) if half / 2 + half * k < after]
+    size = lambda f: (1 - abs(f) / (before if f < 0 else after)) ** 1.4 / (1 - half / 2 / max(before, after, half)) ** 1.4
+    rows = {"x": [[-before, 0, LINE]], "y": [[-before, 0, LINE]], "rot": [[-before, 0, LINE]]}
+    for f in ends:
+        way = sign * (1 if round((f - half / 2) / half) % 2 else -1) * min(size(f), 1)
+        late = way * (d.chance.uniform(.75, 1.1) if kind == "loop" else 1)
+        rows["x"].append([f, way * far * (dx * sx - dy * sy * .4), BOTH_WAYS])
+        rows["y"].append([f, late * far * (dy * sx + dx * sy * .4) * tall, BOTH_WAYS])
+        rows["rot"].append([f, way * turn * sr, BOTH_WAYS])
+    if kind == "loop":                                   # up and down comes a quarter of a swing later: the picture goes round
+        rows["y"] = [rows["y"][0], *([f + half / 4, v, k] for f, v, k in rows["y"][1:] if f + half / 4 < after)]
+    for keys in rows.values():
+        keys.append([after, 0, BOTH_WAYS])
+    grow = d.curve(IN)
+    return {**rows, "a.scale": [[-before, 1, LINE], [0, 1 + deep, grow]], "b.scale": [[0, 1 + deep, LINE], [after, 1, OUT]]}
+
+
+def flash_cut(d, c):
+    up, down = d.times(["up"], ["down"])
+    peak = d("peak")
+    name, rest, top = {"white": ("white", 0, peak), "dark": ("dark", 0, peak), "burn": ("gain", 1, 1 + 3.5 * peak)}[c["variant"]]
+    return {name: [[-up, rest, LINE], [0, top, d.curve(IN)], [down, rest, d.curve(OUT)]]}
+
+
+def mask_reveal(d, c):
+    long, = d.times(after=["long"])
+    d("soft"), d("rough")
+    return {"mask": [[0, 0, LINE], [long, 1, d.curve((.30, 0, .55, 1) if c["variant"] == "spread" else (.50, 0, .75, .75))]]}
+
+
+def fore_wipe(d, c):
+    long, = d.times(after=["long"])
+    half, (dx, _) = max(1, round(long / 2)), side(c)
+    d("wide"), d("soft")
+    return {"plate": [[-half, -1, LINE], [half, 1, d.curve((.35, .20, .65, .80))]]}
+
+
+def hit_shake(d, c):
+    long, = d.times(after=["long"])
+    (dx, dy), far, turn, beat = heading(c), d("far"), d("turn"), d("beat")
+    kind, tall = c["variant"], c["size"][0] / c["size"][1]
+    phase = [d.chance.uniform(0, 2 * math.pi) for _ in range(6)]
+    beat = min(beat, c["fps"] / 2.6)                     # faster than the frames can show would look random
+    rows = {"x": [], "y": [], "rot": []}
+    for n in range(int(long) + 1):
+        t = n / c["fps"]
+        fade = math.exp(-3.2 * n / long) * (1 - n / long)
+        swing = lambda k, more=1.0: math.sin(2 * math.pi * beat * more * t + phase[k])
+        if kind == "kick":                               # the first frame is the furthest, along the blow
+            along, across = math.cos(2 * math.pi * beat * t) * far, .30 * swing(0, 1.3) * far
+            x, y, r = dx * along - dy * across, dy * along + dx * across, .45 * turn * swing(1)
+        elif kind == "rattle":
+            x, y = far * (.7 * swing(0) + .4 * swing(1, 1.45)), far * (.7 * swing(2, 1.15) + .4 * swing(3, 1.6))
+            r = .5 * turn * swing(4)
+        else:
+            x, y, r = .35 * far * swing(0), .35 * far * swing(1, 1.2), turn * math.cos(2 * math.pi * beat * .6 * t) * (1 if phase[2] > math.pi else -1)
+        for name, v in (("x", x), ("y", y * tall), ("rot", r)):
+            rows[name].append([n, round(v * fade, 6), LINE])
+    return {k: [[0, 0, LINE], *v] for k, v in rows.items()}
+
+
+def hit_kick(d, c):
+    long, = d.times(after=["long"])
+    curve, out = d.curve((.10, .55, .35, 1)), {}
+    if c["variant"] != "split":
+        out["scale"] = [[0, 1, LINE], [0, 1 + d("deep"), LINE], [long, 1, curve]]
+    if c["variant"] != "punch":
+        out["split"] = [[0, 0, LINE], [0, d("split"), LINE], [long, 0, curve]]
+    return out
+
+
+def hit_stop(d, c):
+    still, = d.times(after=["still"])
+    out = {"speed": [[0, 1, LINE], [0, 0, LINE], [still, 0, LINE], [still, 1, LINE]], "scale": [[0, 1, LINE], [0, 1 + d("deep"), LINE], [still + 3, 1, OUT]]}
+    if c["variant"] == "catch":
+        rush = d("rush")
+        end = still + max(1, round(still / (rush - 1)))
+        rush = 1 + still / (end - still)                 # whole frames, and exactly the time that was lost
+        out["speed"][3:] = [[still, rush, LINE], [end, rush, LINE], [end, 1, LINE]]
+    return out
+
+
+def speed_ramp(d, c):
+    kind = c["variant"]
+    first, hold, last = d.times(["in"], ["hold", "out"])
+    slow, fast = d("slow"), d("fast")
+    curve, back = d.curve(BOTH), d.curve(BOTH)
+    if kind == "after":
+        return {"speed": [[0, 1, LINE], [max(1, round(first / 2)), slow, curve], [hold, slow, LINE], [hold + last, 1, back]]}
+    early = max(1, round(hold * .25))                    # already slow when the hit lands
+    rows = [[-early - first, 1, LINE], [-early, slow, curve], [hold - early, slow, LINE], [hold - early + last, 1, back]]
+    if kind == "rush":
+        rows = [[-early - 3 * first, 1, LINE], [-early - 2 * first, fast, BOTH], [-early - first, fast, LINE], [-early, slow, curve], [hold - early, slow, LINE],
+                [hold - early + last, fast, back], [hold - early + 2 * last, 1, BOTH]]
+    return {"speed": rows}
+
+
+def drift(d, c):
+    long = max(2, round((c["room"][1] or 3.0) * c["fps"]))
+    far, turn, beat, tall = d("far"), d("turn"), d("beat"), c["size"][0] / c["size"][1]
+    parts = {"x": far, "y": far * tall * .7, "rot": turn} if c["variant"] == "hand" else {"x": far * .25, "y": far * tall, "rot": turn * .4}
+    out = {}
+    for name, most in parts.items():
+        a, b, shift = d.chance.uniform(0, 6.28), d.chance.uniform(0, 6.28), d.chance.uniform(.85, 1.15)
+        wave = lambda t: (.68 * math.sin(2 * math.pi * beat * shift * t + a) + .32 * math.sin(2 * math.pi * beat * shift * 1.62 * t + b)) * most
+        edge = lambda n: min(1.0, n / (.5 * c["fps"]), (long - n) / (.5 * c["fps"]))
+        out[name] = [[n, round(wave(n / c["fps"]) * bezier(BOTH, edge(n)), 6), LINE] for n in range(0, long + 1)]
+    return out
+
+
+def parallax(d, c):
+    long, (dx, _) = max(2, round((c["room"][1] or 3.0) * c["fps"])), side(c)
+    curve = d.curve((.30, .10, .45, 1))
+    far, deep = d("far"), d("deep")
+    if c["variant"] == "push":
+        return {"cam.z": [[0, 0, LINE], [long, deep, curve]], "cam.x": [[0, 0, LINE], [long, far * .3 * (dx or 1), curve]]}
+    if c["variant"] == "side":
+        return {"cam.x": [[0, -far * (dx or 1), LINE], [long, far * (dx or 1), curve]], "cam.z": [[0, 0, LINE], [long, deep * .25, curve]]}
+    return {"cam.y": [[0, far * 1.5, LINE], [long, -far * 1.5, curve]], "cam.z": [[0, 0, LINE], [long, deep * .4, curve]]}
+
+
+for _k in ("x", "y", "z"):
+    REST.setdefault(_k, 0.0)
+REST.update({"mask": 0.0, "plate": -1.0})
+MAKERS = {f.__name__: f for f in (punch_cut, slide, whip, roll_cut, smooth_shake, flash_cut, mask_reveal, fore_wipe, hit_shake, hit_kick, hit_stop, speed_ramp, drift, parallax)}
+MIRROR = {"whip", "roll_cut", "smooth_shake"}      # the blur hides a mirrored edge; no margin could be big enough
+
+
+def catalog():
+    return json.loads(CATALOG.read_text(encoding="utf-8"))["techniques"]
+
+
+def manners(style):
+    ready = json.loads(CATALOG.read_text(encoding="utf-8"))["styles"]
+    if style and style not in ready:
+        raise ValueError(f"no style {style}; there are {', '.join(ready)}")
+    return ready.get(style, {})
+
+
+def make(name, *, seed="0", strength=.6, fps=30, size=(1920, 1080), room=(None, None), direction=0.0, focus=(.5, .5), variant=None, avoid=(), fixed=None, style=None):
+    """One effect. room: seconds to the mark before and after; avoid: variants used just now; style: one of "styles" in the catalogue."""
+    spec, manner = catalog()[name], manners(style)
+    strength = round(min(max(strength + manner.get("strength", 0), 0), 1), 4)
+    pick = random.Random(f"{seed}|{name}|variant")
+    names = list(spec["variants"])
+    if variant and variant not in names:
+        raise ValueError(f"{name} has no variant {variant}; there are {', '.join(names)}")
+    variant = variant or pick.choice([v for v in names if v not in avoid] or names)
+    draw = Draw(spec, f"{seed}|{name}|{variant}", strength, room, fps, fixed or {}, manner.get("pace"))
+    context = {"fps": fps, "size": list(size), "room": list(room), "direction": direction, "variant": variant}
+    tracks = MAKERS[name](draw, context)
+    effect = {"technique": name, "kind": spec["kind"], "variant": variant, "seed": str(seed), "strength": strength, **{k: context[k] for k in ("fps", "size", "direction")},
+              "focus": list(focus), "params": {k: round(v, 5) for k, v in draw.got.items()}, "edge": "mirror" if name in MIRROR else "margin",
+              "tracks": {k: [[f, round(v, 6), list(curve)] for f, v, curve in keys] for k, keys in tracks.items()}}
+    effect["span"] = [min(k[0][0] for k in effect["tracks"].values()), max(k[-1][0] for k in effect["tracks"].values())]
+    effect["margin"] = 0.0 if name in MIRROR else round(margin(effect), 4)
+    effect["notes"] = draw.notes + problems(effect)
+    return effect
+
+
+# --- what an effect needs from the pictures
+def back(effect, who, frame, points):
+    """Where in picture a or b (or both: "") points of the frame come from. Units: the width of the frame, its middle is 0, 0."""
+    tall = effect["size"][1] / effect["size"][0]
+    get = lambda name: at(effect, f"{who}.{name}" if f"{who}.{name}" in effect["tracks"] else name, frame)
+    fx, fy = effect["focus"][0] - .5, (effect["focus"][1] - .5) * tall
+    turn, lean, scale = math.radians(get("rot")), math.tan(math.radians(get("skew"))), get("scale")
+    left, up, cos, sin = get("x") + fx, get("y") * tall + fy, math.cos(turn), math.sin(turn)
+    out = []
+    for px, py in points:
+        x, y = px - left, py - up
+        x, y = x * cos + y * sin, -x * sin + y * cos
+        out.append(((x - lean * y) / scale + fx, y / scale + fy))
+    return out
+
+
+def margin(effect):
+    """How much bigger than the frame, as a share, the pictures must be so that no corner is ever empty."""
+    tall, (first, last) = effect["size"][1] / effect["size"][0], effect["span"]
+    if effect["kind"] == "layers":                       # the nearest layer moves most
+        worst = 0.0
+        for f in range(int(first), int(last) + 1):
+            z = 1 + at(effect, "cam.z", f)
+            worst = max(worst, (1 + 2 * abs(at(effect, "cam.x", f))) / z - 1, (1 + 2 * abs(at(effect, "cam.y", f))) / z - 1)
+        return worst
+    rim = [(u / 8 - .5, s * tall / 2) for u in range(9) for s in (-1, 1)] + [(s / 2, (u / 8 - .5) * tall) for u in range(9) for s in (-1, 1)]
+    sliding, worst = effect["technique"] == "slide", 0.0
+    for step in range(int(first) * 4, int(last) * 4 + 1):
+        f = step / 4
+        needs = [[max(abs(x) * 2, abs(y) * 2 / tall) - 1 for x, y in back(effect, who, f, rim)] for who in ("ab" if sliding else "a" if f < 0 else "b")]
+        worst = max(worst, max(map(min, zip(*needs))))
+    return worst
+
+
+def source_seconds(effect):
+    """(seconds of film the effect lasts, seconds of the shot it shows)"""
+    first, last = effect["span"]
+    steps = 200
+    shown = sum(at(effect, "speed", first + (last - first) * (k + .5) / steps) for k in range(steps)) / steps * (last - first)
+    return (last - first) / effect["fps"], shown / effect["fps"]
+
+
+def problems(effect):
+    out, tracks = [], effect["tracks"]
+    if "speed" in tracks and effect["technique"] == "speed_ramp":
+        slow = min(v for _, v, _ in tracks["speed"])
+        effect["wants_fps"] = math.ceil(effect["fps"] / slow / 10) * 10
+        effect["film_and_source_s"] = [round(v, 3) for v in source_seconds(effect)]
+        out.append(f"smooth only from a source of about {effect['wants_fps']} pictures a second; at {effect['fps']:g} every picture stands {1 / slow:.1f} frames")
+    deep = max([v for k in tracks if k.endswith("scale") for _, v, _ in tracks[k]] or [1])
+    if deep > 1.35:
+        out.append(f"enlarges {deep:.2f} times: look at the sharpest frame, or render the shot bigger")
+    return out
+
+
+# --- a whole film
+def plan(film):
+    """One effect for every mark, no variant twice in a row, and what the whole would do wrong."""
+    marks = sorted(film["marks"], key=lambda m: m["at"])
+    ready, fps, size, out, used, last = catalog(), film.get("fps", 30), film.get("size", [1920, 1080]), [], {}, None
+    manner = manners(film.get("style"))
+    taste, plain = manner.get("weights", {}), manner.get("plain", {})
+    for n, mark in enumerate(marks):
+        kind, seed = mark.get("kind", "hit"), f"{film.get('seed', 0)}|{film.get('style') or ''}|{mark.get('id', n)}"
+        name = mark.get("use")
+        if name == "none" or not name and mark.get("strength", .6) < .9 and random.Random(f"{seed}|plain").random() < plain.get(kind, 0):
+            continue                                     # a plain cut: what stands out needs something to stand out from
+        if not name:
+            crossing = kind == "cut" or mark.get("cut")          # a transition needs two shots that meet; only the flash does without
+            pool = [k for k, spec in ready.items() if kind in spec["for"] and spec["kind"] != "layers"
+                    and (spec["kind"] != "transition" or crossing or k == "flash_cut" and kind == "drop")]
+            weights = [taste.get(k, 1) * (.15 if k == last else 1) / (1 + .5 * len(used.get(k, []))) * (.25 if k == "speed_ramp" and mark.get("strength", .6) < .7 else 1) for k in pool]
+            name = random.Random(f"{seed}|technique").choices(pool, weights if any(weights) else None)[0]
+        room = [mark["at"] - marks[n - 1]["at"] if n else None, marks[n + 1]["at"] - mark["at"] if n + 1 < len(marks) else None]
+        if kind == "calm":
+            room[1] = mark.get("long", room[1])
+        effect = make(name, seed=seed, strength=mark.get("strength", .6), fps=fps, size=size, room=room, direction=mark.get("direction", 0.0), focus=mark.get("focus", (.5, .5)),
+                      variant=mark.get("variant"), avoid=used.get(name, [])[-1:], fixed=mark.get("set"), style=film.get("style"))
+        used.setdefault(name, []).append(effect["variant"])
+        last = name
+        out.append({"at": mark["at"], "mark": kind, **effect})
+    found = []
+    flashes = [e["at"] for e in out if e["technique"] == "flash_cut"]
+    if any(sum(a <= b < a + 1 for b in flashes) > 3 for a in flashes):
+        found.append("more than 3 flashes within a second: dangerous for people with photosensitive epilepsy")
+    ramps = [e["at"] for e in out if e["technique"] == "speed_ramp"]
+    crowd = max((sum(a <= b < a + 30 for b in ramps) for a in ramps), default=0)
+    if crowd > film.get("ramps_per_30s", 4):
+        found.append(f"{crowd} speed ramps within 30 s: none of them will stand out")
+    return {**{k: v for k, v in film.items() if k != "marks"}, "fps": fps, "size": size, "effects": out, "margin_needed": max([e["margin"] for e in out] or [0]), "notes": found}
+
+
+def frames(effect):
+    names = list(effect["tracks"])
+    yield ["frame", *names]
+    for f in range(math.floor(effect["span"][0]), math.ceil(effect["span"][1]) + 1):
+        yield [f, *(round(at(effect, n, f), 6) for n in names)]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="what", required=True)
+    sub.add_parser("list")
+    one = sub.add_parser("make")
+    one.add_argument("technique")
+    one.add_argument("--seed", default="0")
+    one.add_argument("--strength", type=float, default=.6, help="0 a light touch, 1 the kill of the film")
+    one.add_argument("--fps", type=float, default=30)
+    one.add_argument("--size", default="1920x1080")
+    one.add_argument("--before", type=float, help="seconds to the mark before")
+    one.add_argument("--after", type=float, help="seconds to the next mark; the length of drift and parallax")
+    one.add_argument("--direction", type=float, default=0, help="degrees on the screen: 0 right, 90 down")
+    one.add_argument("--focus", default=".5,.5", help="the point that stays in place, 0..1")
+    one.add_argument("--variant")
+    one.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="a value of your own; the others stay as drawn")
+    many, rows = sub.add_parser("plan"), sub.add_parser("frames")
+    many.add_argument("marks", type=Path)
+    for p in (one, many):
+        p.add_argument("--style", help="hype, velocity, cinematic or theme; in marks.json: \"style\"")
+    rows.add_argument("effect", type=Path)
+    for p in (one, many, rows):
+        p.add_argument("-o", "--out", type=Path)
+    args = parser.parse_args()
+    try:
+        if args.what == "list":
+            for name, manner in json.loads(CATALOG.read_text(encoding="utf-8"))["styles"].items():
+                print(f"--style {name:10s} {manner['vi']}")
+            for name, spec in catalog().items():
+                print(f"{name:12s} {'/'.join(spec['for']):14s} {spec['vi']}\n{'':12s} variants {', '.join(spec['variants'])}; "
+                      + ", ".join(f"{k} {lo:g}..{hi:g} {unit}" for k, (lo, hi, unit, _) in spec["params"].items()))
+            return
+        if args.what == "make":
+            result = make(args.technique, seed=args.seed, strength=args.strength, fps=args.fps, size=[int(v) for v in args.size.split("x")], room=(args.before, args.after),
+                          direction=args.direction, focus=[float(v) for v in args.focus.split(",")], variant=args.variant, fixed=dict(v.split("=", 1) for v in args.set), style=args.style)
+        elif args.what == "plan":
+            film = json.loads(args.marks.read_text(encoding="utf-8"))
+            result = plan({**film, "style": args.style or film.get("style")})
+        else:
+            with (args.out.open("w", newline="") if args.out else sys.stdout) as file:
+                csv.writer(file, lineterminator="\n").writerows(frames(json.loads(args.effect.read_text(encoding="utf-8"))))
+            return
+    except (KeyError, ValueError, OSError) as error:
+        parser.exit(1, f"error: {error if not isinstance(error, KeyError) else f'no technique or field {error}'}\n")
+    text = json.dumps(result, ensure_ascii=False, indent=1)
+    if args.out:
+        args.out.write_text(text + "\n", encoding="utf-8")
+    else:
+        print(text)
+
+
+if __name__ == "__main__":
+    main()

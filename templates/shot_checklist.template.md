@@ -24,6 +24,9 @@
 - [ ] `N-10` — audio-visual sync · gate_owner: `editor_critic_agent` · proof: `<proof_uri>`
 - [ ] `N-11` — flashing/pulsing content · gate_owner: `planner` · proof: `<proof_uri>`
 - [ ] `N-12` — on-screen text · gate_owner: `planner` · proof: `<proof_uri>`
+- [ ] `N-13` — fight or solo sequence in a MOBA highlight · gate_owner: `planner` · proof: `<proof_uri>`
+- [ ] `N-14` — health bars on screen · gate_owner: `editor_critic_agent` · proof: `<proof_uri>`
+- [ ] `N-15` — theme or stage that belongs to a hero · gate_owner: `planner` · proof: `<proof_uri>`
 - [ ] `S-01` — surface can come within 0.5 m of lens · gate_owner: `env_agent` · proof: `<proof_uri>`
 - [ ] `S-02` — any Base Color map · gate_owner: `env_agent` · proof: `<proof_uri>`
 - [ ] `S-03` — Metallic map · gate_owner: `env_agent` · proof: `<proof_uri>`
@@ -114,6 +117,9 @@
 - [ ] `TR-16` — graph editor tangents · gate_owner: `camera_layout_agent` · proof: `<proof_uri>`
 - [ ] `TR-17` — focal length change within a shot · gate_owner: `camera_layout_agent` · proof: `<proof_uri>`
 - [ ] `TR-18` — bake and reduce · gate_owner: `camera_layout_agent` · proof: `<proof_uri>`
+- [ ] `TR-19` — transitions and hit effects in post · gate_owner: `editor_critic_agent` · proof: `<proof_uri>`
+- [ ] `TR-20` — shake, slide, drift or parallax · gate_owner: `editor_critic_agent` · proof: `<proof_uri>`
+- [ ] `TR-21` — slow motion made in post · gate_owner: `editor_critic_agent` · proof: `<proof_uri>`
 - [ ] `AN-01` — Locomotion có dịch chuyển · gate_owner: `character_animation_agent` · proof: `<proof_uri>`
 - [ ] `AN-02` — Combat blend, contact và IK · gate_owner: `character_animation_agent` · proof: `<proof_uri>`
 - [ ] `AN-03` — Aim offset, ADS và recoil · gate_owner: `character_animation_agent` · proof: `<proof_uri>`

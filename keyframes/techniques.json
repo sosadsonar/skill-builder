@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "units": "s = seconds; w = share of the picture's width; scale = factor added to 1; deg = degrees; x = playback speed. Frame 0 is the cut or the hit.",
+  "by": "strength: bigger when the hit is stronger; -strength: smaller; pace: all times of one effect are drawn together; free: anywhere in the range",
+  "styles_note": "weights: how readily a technique is chosen (1 when not named, 0 never); plain: share of the cuts and of the hits that get nothing, never the strong ones; strength: added to every mark; pace: 0 quick, 1 long, mixed half and half with chance",
+  "styles": {
+    "hype": {"vi": "Nhanh, giật, mỗi cú hạ một cú nảy", "strength": 0.15, "pace": 0.1, "plain": {"cut": 0.15, "hit": 0.0},
+      "weights": {"smooth_shake": 2.5, "punch_cut": 3, "whip": 2, "hit_shake": 3, "hit_kick": 3, "flash_cut": 1.5, "slide": 1, "roll_cut": 0.6, "hit_stop": 1.5, "speed_ramp": 0.4, "mask_reveal": 0.1, "fore_wipe": 0}},
+    "velocity": {"vi": "Nhịp nằm ở tốc độ: nhanh, khựng, nhanh", "strength": 0.05, "pace": 0.5, "plain": {"cut": 0.30, "hit": 0.0},
+      "weights": {"smooth_shake": 2.5, "speed_ramp": 6, "hit_stop": 2, "hit_shake": 0.6, "hit_kick": 1, "punch_cut": 2, "slide": 1.5, "whip": 1, "flash_cut": 0.4, "roll_cut": 0.3, "mask_reveal": 0.3, "fore_wipe": 0.5}},
+    "cinematic": {"vi": "Êm, ít can thiệp, để góc máy kể chuyện", "strength": -0.30, "pace": 0.9, "plain": {"cut": 0.55, "hit": 0.35},
+      "weights": {"smooth_shake": 0.3, "fore_wipe": 4, "mask_reveal": 1.5, "flash_cut": 1, "punch_cut": 0.4, "slide": 0.2, "whip": 0.3, "roll_cut": 0, "hit_shake": 2, "hit_kick": 0.8, "hit_stop": 0.3, "speed_ramp": 1.5}},
+    "theme": {"vi": "Chiêu và chất liệu của tướng làm chuyển cảnh", "strength": 0.0, "pace": 0.8, "plain": {"cut": 0.25, "hit": 0.15},
+      "weights": {"smooth_shake": 0.5, "mask_reveal": 5, "flash_cut": 3, "fore_wipe": 1, "punch_cut": 0.6, "slide": 0.1, "whip": 0.3, "roll_cut": 0.2, "hit_shake": 1.5, "hit_kick": 1, "hit_stop": 0.5, "speed_ramp": 1.5}}
+  },
+  "margins": {
+    "note": "How much bigger than the frame the picture had to be, as a share: middle of 60 seeds at strength .2, middle at .5, 95th percentile at .9. 30 fps, any direction. A guide for planning: make gives the exact number for each effect.",
+    "2.39:1": {"slide.overshoot": [0.035, 0.048, 0.07], "hit_shake.kick": [0.024, 0.039, 0.082], "hit_shake.rattle": [0.02, 0.033, 0.084], "hit_shake.tilt": [0.026, 0.043, 0.09], "drift.hand": [0.011, 0.018, 0.036], "drift.float": [0.014, 0.021, 0.043], "parallax.push": [0.0, 0.0, 0.0], "parallax.side": [0.069, 0.099, 0.15], "parallax.rise": [0.107, 0.152, 0.225]},
+    "16:9": {"slide.overshoot": [0.035, 0.048, 0.07], "hit_shake.kick": [0.018, 0.029, 0.061], "hit_shake.rattle": [0.015, 0.024, 0.062], "hit_shake.tilt": [0.02, 0.032, 0.067], "drift.hand": [0.009, 0.013, 0.026], "drift.float": [0.01, 0.016, 0.032], "parallax.push": [0.0, 0.0, 0.0], "parallax.side": [0.069, 0.099, 0.15], "parallax.rise": [0.107, 0.152, 0.225]},
+    "9:16": {"slide.overshoot": [0.035, 0.049, 0.115], "hit_shake.kick": [0.013, 0.02, 0.04], "hit_shake.rattle": [0.01, 0.016, 0.041], "hit_shake.tilt": [0.018, 0.029, 0.058], "drift.hand": [0.008, 0.012, 0.024], "drift.float": [0.003, 0.005, 0.01], "parallax.push": [0.0, 0.0, 0.0], "parallax.side": [0.069, 0.099, 0.15], "parallax.rise": [0.107, 0.152, 0.225]}
+  },
+  "techniques": {
+    "punch_cut": {
+      "kind": "transition", "for": ["cut", "hit"], "vi": "Zoom giật qua chỗ cắt",
+      "use": "Hai cảnh cùng hướng vào một điểm; cú hạ rơi đúng chỗ cắt.", "avoid": "Cảnh A đã đứng yên, hoặc nguồn không đủ nét để phóng.",
+      "variants": {"bounce": "B mở ra to rồi thu về", "through": "B tiếp tục tiến vào, chậm dần"},
+      "params": {"deep": [0.22, 0.55, "scale", "strength"], "deep_b": [0.14, 0.40, "scale", "strength"], "before": [0.10, 0.20, "s", "pace"], "after": [0.26, 0.46, "s", "pace"]}
+    },
+    "slide": {
+      "kind": "transition", "for": ["cut"], "vi": "Trượt đẩy kèm nghiêng",
+      "use": "Chuyển động trong cảnh A đi cùng hướng trượt.", "avoid": "Hai cú hạ liền nhau: trượt làm mất trọng tâm.",
+      "variants": {"push": "dừng êm", "overshoot": "vượt quá rồi trở lại"},
+      "params": {"long": [0.22, 0.42, "s", "pace"], "skew": [3.0, 9.0, "deg", "strength"], "over": [0.012, 0.035, "w", "strength"]}
+    },
+    "whip": {
+      "kind": "transition", "for": ["cut"], "vi": "Quất máy (whip pan)",
+      "use": "Đổi địa điểm giữa hai pha; hướng ra trùng hướng vào.", "avoid": "Đang cần đọc vị trí ở top-down.",
+      "variants": {"even": "ra vào như nhau", "late": "ra nhanh, vào chậm lại lâu hơn"},
+      "params": {"far": [0.50, 1.10, "w", "strength"], "before": [0.12, 0.22, "s", "pace"], "after": [0.16, 0.34, "s", "pace"], "roll": [0.0, 3.0, "deg", "strength"]}
+    },
+    "roll_cut": {
+      "kind": "transition", "for": ["cut", "drop"], "vi": "Xoay qua chỗ cắt",
+      "use": "Đổi vai hoặc đổi không gian; một hai lần mỗi phim.", "avoid": "Dùng liên tiếp.",
+      "variants": {"with": "xoay cùng chiều", "zoom": "vừa xoay vừa tiến"},
+      "params": {"turn": [18.0, 55.0, "deg", "strength"], "before": [0.14, 0.26, "s", "pace"], "after": [0.24, 0.44, "s", "pace"], "deep": [0.10, 0.35, "scale", "strength"]}
+    },
+    "smooth_shake": {
+      "kind": "transition", "for": ["cut", "drop"], "vi": "Rung mượt qua chỗ cắt (smooth shake)",
+      "use": "Nối hai pha cùng nhịp; hướng rung theo hướng đòn cuối của cảnh A.", "avoid": "Cảnh cần đọc vị trí ngay sau chỗ cắt; dùng cho mọi chỗ cắt.",
+      "variants": {"sway": "đưa qua lại một hướng", "loop": "lượn vòng", "roll": "chủ yếu nghiêng"},
+      "params": {"far": [0.04, 0.12, "w", "strength"], "turn": [1.5, 5.0, "deg", "strength"], "beat": [3.0, 5.5, "hz", "free"], "before": [0.28, 0.48, "s", "pace"], "after": [0.36, 0.66, "s", "pace"], "deep": [0.04, 0.16, "scale", "strength"]}
+    },
+    "flash_cut": {
+      "kind": "transition", "for": ["cut", "hit", "drop"], "vi": "Chớp sáng hoặc tối qua chỗ cắt",
+      "use": "Chiêu lóe kín khung, sang một không gian khác.", "avoid": "Quá 3 lần trong một giây (nguy cơ co giật).",
+      "variants": {"white": "lóa trắng", "dark": "sụp tối", "burn": "cháy sáng, giữ hình"},
+      "params": {"up": [0.03, 0.09, "s", "pace"], "down": [0.12, 0.34, "s", "pace"], "peak": [0.65, 1.0, "share", "strength"]}
+    },
+    "mask_reveal": {
+      "kind": "transition", "for": ["cut", "drop"], "vi": "Mặt nạ mở ra cảnh mới",
+      "use": "Mở từ vũ khí, chiêu, hoặc chỗ tướng gục. Cùng một cảnh với hai bản màu: map đổi theme hay trở về gốc.", "avoid": "Hai cảnh sáng tối giống nhau: không thấy ranh giới.",
+      "variants": {"iris": "vòng tròn", "blade": "nhát chém", "spread": "lan loang, mép gồ ghề"},
+      "params": {"long": [0.28, 0.70, "s", "pace"], "soft": [0.01, 0.06, "w", "free"], "rough": [0.03, 0.10, "w", "free"]}
+    },
+    "fore_wipe": {
+      "kind": "transition", "for": ["cut"], "vi": "Vật tiền cảnh quét qua che chỗ cắt",
+      "use": "Máy đang đi ngang; đá, cây hay vai người lướt sát ống kính.", "avoid": "Tấm che không phủ kín khung ở đúng frame 0.",
+      "variants": {"rock": "mép gồ ghề", "post": "mép thẳng, hẹp hơn"},
+      "params": {"long": [0.34, 0.62, "s", "pace"], "wide": [1.12, 1.40, "w", "free"], "soft": [0.02, 0.07, "w", "free"]}
+    },
+    "hit_shake": {
+      "kind": "effect", "for": ["hit", "drop"], "vi": "Rung khi trúng đòn, tắt dần",
+      "use": "Ngay cú trúng đòn; hướng rung theo hướng đòn.", "avoid": "Rung suốt cảnh.",
+      "variants": {"kick": "giật theo hướng đòn", "rattle": "rung nhanh nhiều hướng", "tilt": "chủ yếu nghiêng"},
+      "params": {"far": [0.004, 0.014, "w", "strength"], "turn": [0.25, 1.30, "deg", "strength"], "long": [0.18, 0.42, "s", "strength"], "beat": [9.0, 14.0, "hz", "free"]}
+    },
+    "hit_kick": {
+      "kind": "effect", "for": ["hit"], "vi": "Nảy khung và tách màu khi trúng đòn",
+      "use": "Cú đánh thường; nhẹ hơn rung nên dùng được nhiều hơn.", "avoid": "Chồng lên flash trắng.",
+      "variants": {"both": "nảy và tách màu", "punch": "chỉ nảy", "split": "chỉ tách màu"},
+      "params": {"deep": [0.025, 0.080, "scale", "strength"], "split": [0.002, 0.007, "w", "strength"], "long": [0.16, 0.40, "s", "pace"]}
+    },
+    "hit_stop": {
+      "kind": "time", "for": ["hit"], "vi": "Khựng hình ở đòn trúng",
+      "use": "Đòn cận chiến nặng.", "avoid": "Vắt qua chỗ cắt, hoặc khi nhạc đang chạy đều.",
+      "variants": {"hold": "đứng rồi chạy tiếp", "catch": "đứng rồi đuổi kịp thời gian đã mất"},
+      "params": {"still": [0.035, 0.100, "s", "strength"], "rush": [1.8, 2.8, "x", "free"], "deep": [0.010, 0.035, "scale", "strength"]}
+    },
+    "speed_ramp": {
+      "kind": "time", "for": ["hit", "drop"], "vi": "Đổi tốc độ quanh cú đánh",
+      "use": "Khoảnh khắc đáng xem lại nhất của một pha.", "avoid": "Cú nào cũng chậm thì không cú nào đáng nhớ.",
+      "variants": {"land": "thường, chậm ở cú đánh, thường", "rush": "nhanh tới, chậm, nhanh ra", "after": "trúng rồi mới chậm"},
+      "params": {"slow": [0.18, 0.42, "x", "-strength"], "fast": [1.8, 3.6, "x", "strength"], "in": [0.08, 0.18, "s", "pace"], "hold": [0.25, 0.70, "s", "strength"], "out": [0.12, 0.28, "s", "pace"]}
+    },
+    "drift": {
+      "kind": "effect", "for": ["calm"], "vi": "Trôi máy êm như cầm tay",
+      "use": "Cảnh tĩnh, chân dung trước giao tranh.", "avoid": "Nhanh hơn một nhịp mỗi giây: thành run máy.",
+      "variants": {"hand": "trôi nhiều hướng", "float": "lên xuống chậm"},
+      "params": {"far": [0.0025, 0.0080, "w", "strength"], "turn": [0.08, 0.40, "deg", "strength"], "beat": [0.18, 0.55, "hz", "free"]}
+    },
+    "parallax": {
+      "kind": "layers", "for": ["calm"], "vi": "Parallax nhiều lớp",
+      "use": "Mở đầu, chân dung, ảnh nền tách lớp.", "avoid": "Cảnh 3D đã có máy di chuyển thật.",
+      "variants": {"push": "tiến vào", "side": "trượt ngang", "rise": "nâng lên"},
+      "params": {"far": [0.025, 0.075, "w", "strength"], "deep": [0.05, 0.16, "scale", "strength"]}
+    }
+  }
+}

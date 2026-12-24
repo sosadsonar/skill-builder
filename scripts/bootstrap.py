@@ -19,6 +19,23 @@ FILES = (
     "schemas/shot_state.schema.json", "schemas/harness_lock.schema.json",
     "state/_example/shot_01.json",
     "scripts/bootstrap.py", "scripts/reset_state.py", "tests/test_checklist.py",
+    "scripts/keyframes.py", "scripts/keyframe_render.py", "scripts/keyframe_showcase.py", "tests/test_keyframes.py",
+    "keyframes/README.md", "keyframes/techniques.json",
+    "keyframes/gif/punch_cut.gif", "keyframes/sheet/punch_cut.jpg",
+    "keyframes/gif/slide.gif", "keyframes/sheet/slide.jpg",
+    "keyframes/gif/whip.gif", "keyframes/sheet/whip.jpg",
+    "keyframes/gif/roll_cut.gif", "keyframes/sheet/roll_cut.jpg",
+    "keyframes/gif/smooth_shake.gif", "keyframes/sheet/smooth_shake.jpg",
+    "keyframes/gif/flash_cut.gif", "keyframes/sheet/flash_cut.jpg",
+    "keyframes/gif/mask_reveal.gif", "keyframes/sheet/mask_reveal.jpg",
+    "keyframes/gif/fore_wipe.gif", "keyframes/sheet/fore_wipe.jpg",
+    "keyframes/gif/hit_shake.gif", "keyframes/sheet/hit_shake.jpg",
+    "keyframes/gif/hit_kick.gif", "keyframes/sheet/hit_kick.jpg",
+    "keyframes/gif/hit_stop.gif", "keyframes/sheet/hit_stop.jpg",
+    "keyframes/gif/speed_ramp.gif", "keyframes/sheet/speed_ramp.jpg",
+    "keyframes/gif/drift.gif", "keyframes/sheet/drift.jpg",
+    "keyframes/gif/parallax.gif", "keyframes/sheet/parallax.jpg",
+    "keyframes/gif/styles.gif", "keyframes/sheet/styles.jpg",
 )
 
 

@@ -2,8 +2,8 @@
   "schema_version": "1.0.0",
   "meta": {
     "title": "Highlight Montage Production Rulebook — Cinematic + Gameplay Hybrid (UE5)",
-    "document_id": "HM-RULEBOOK-1.2",
-    "date": "2026-12-24",
+    "document_id": "HM-RULEBOOK-1.3",
+    "date": "2026-12-25",
     "companion_markdown": "HIGHLIGHT_MONTAGE_RULEBOOK.md",
     "tag_legend": {
       "V": "VERIFIED-SOURCE — stated in a named source",
@@ -66,6 +66,35 @@
       "All numeric thresholds marked H are starting points, not laws",
       "Experimental/beta features are pinned to the engine version in the render manifest"
     ]
+  },
+  "profile_overrides": {
+    "moba_highlight": {
+      "note": "For montages of MOBA replays. Values here replace the default of the rule while the session names this profile. All are heuristics from one finished film and one studied reference.",
+      "aspect": "16:9",
+      "delivery": {
+        "final": "1920x1080",
+        "preview": "1280x720"
+      },
+      "C-15": {
+        "altitude_m": [
+          17,
+          36
+        ],
+        "duration_s": [
+          2,
+          12
+        ],
+        "why": "Heroes are about 2 m tall on a small map: 40-120 m leaves nothing to read."
+      },
+      "TR-04": {
+        "max_per_30s": 4,
+        "why": "A velocity edit has its rhythm in the speed. The 1-2 of the default suit a trailer."
+      },
+      "TR-09": {
+        "top_down": "allowed between two shots",
+        "why": "The ban concerns a camera that whips inside a top-down shot, not a whip across a cut."
+      }
+    }
   },
   "thresholds": {
     "beat_intensity_levels": [1, 5],
@@ -176,6 +205,9 @@
     { "id": "N-10", "layer": "L1", "when": "audio-visual sync", "action": "Every strong on-screen action has matching SFX within ±3 frames; every strong SFX has a visible cause within ±3 frames.", "anti_pattern": "silent hits; sounds not matching images", "tag": "H", "sources": [] },
     { "id": "N-11", "layer": "L1", "when": "flashing/pulsing content", "action": "Project gate: at most 3 flashes in any rolling one-second window, including localized and red flashes across cuts. Count visible changes during freezes. Deliver a no-flash variant when requested.", "anti_pattern": "strobe impact flashes, rapid white frames", "tag": "H", "sources": ["S10"] },
     { "id": "N-12", "layer": "L1", "when": "on-screen text", "action": "Max 1 text element per 8 s, on screen >= 0.8 s, never over the focal face/weapon, not on the same frame as a cut.", "anti_pattern": "text on every shot, 0.3 s flashes", "tag": "H", "sources": [] },
+    { "id": "N-13", "layer": "L1", "when": "fight or solo sequence in a MOBA highlight", "action": "Five beats: announce, introduce both sides, duel, peak, aftermath. Close-ups carry the beats around the duel; the duel itself stays readable from above or a high three-quarter view. Enter the fight through a skill or a foreground object, not through a plain overview.", "anti_pattern": "close-ups during the exchange so that nobody sees who hits whom; the same order for every fight", "tag": "H", "sources": [] },
+    { "id": "N-14", "layer": "L1", "when": "health bars on screen", "action": "Off by default. When asked for, a separate transparent layer with start and end times, on any camera; values and positions come from the match, never drawn by guess. Fade in and out over 4–8 frames. Side colors stay recognizable after tinting.", "anti_pattern": "bars burnt into the picture; bars over the whole film; tint that hides which side is which", "tag": "H", "sources": [] },
+    { "id": "N-15", "layer": "L1", "when": "theme or stage that belongs to a hero", "action": "Give it an arc: where it starts, how it spreads, what releases it (a death, the last kill or the end). Compare 3 directions as stills before a full render. A solo gets its own direction.", "anti_pattern": "a theme switched on and off by a cut without a cause; one prompt for film and solo", "tag": "H", "sources": [] },
 
     { "id": "S-01", "layer": "L2", "when": "surface can come within 0.5 m of lens", "action": "Promote to close-up class: unique sculpt + normal/micro detail; texel density >= 1024 px/m hero, >= 512 px/m mid; pass EMR-01.", "anti_pattern": "blurry flat hero close-up with over-detailed background", "tag": "H", "sources": ["S14"] },
     { "id": "S-02", "layer": "L2", "when": "any Base Color map", "action": "Dielectrics: darkest 30 sRGB tolerant / 50 sRGB strict; brightest <= 240 sRGB; no baked lighting/AO except micro-occlusion.", "anti_pattern": "pure black/white; baked light or AO in Base Color", "tag": "V", "sources": ["S14"] },
@@ -273,6 +305,9 @@
     { "id": "TR-16", "layer": "TR", "when": "graph editor tangents", "action": "Bezier auto-clamped for camera rails/keys; no linear unless constant-speed track; align tangents for arcs; do not key noise on transform — layer CameraShakeBase instead.", "anti_pattern": "wobbly S curves; baked shake that cannot be disabled", "tag": "H", "sources": [] },
     { "id": "TR-17", "layer": "TR", "when": "focal length change within a shot", "action": "Bump with dolly to hold subject size unless a deliberate vertigo effect is wanted.", "anti_pattern": "plain zoom", "tag": "H", "sources": [] },
     { "id": "TR-18", "layer": "TR", "when": "bake and reduce", "action": "Bake 1 key/frame only if the engine/tool requires it; otherwise keep curves editable; focal/zoom keys share timeline with the camera move.", "anti_pattern": "baking early and losing the ability to retime", "tag": "H", "sources": [] },
+    { "id": "TR-19", "layer": "TR", "when": "transitions and hit effects in post", "action": "Make keyframes with scripts/keyframes.py: hand-given or match-given marks, a style and a seed. Look at keyframes/gif/<technique>.gif before choosing. Keep marks.json, edit.json and the seed with the cut.", "anti_pattern": "one fixed number for every hit; times guessed from beats; an edit nobody can make again", "tag": "H", "sources": [] },
+    { "id": "TR-20", "layer": "TR", "when": "shake, slide, drift or parallax", "action": "No empty edge on any frame. Take the margin from the effect itself, plan with the measured ranges in keyframes/techniques.json (margins). Up to about 10% enlarge the picture; above that render wider or use plates.", "anti_pattern": "a fixed overscan for every shot; black corners during a shake", "tag": "H", "sources": [] },
+    { "id": "TR-21", "layer": "TR", "when": "slow motion made in post", "action": "Source rate >= delivery fps / slowest speed (30 fps at 0.3x needs 100 fps). Render only those seconds at the higher rate, or keep the slowdown short enough for the pictures there are.", "anti_pattern": "the same picture standing 3–4 frames and called slow motion", "tag": "H", "sources": [] },
 
     { "id": "AN-01", "layer": "AN", "when": "Locomotion có dịch chuyển", "action": "Ghi chủ thể điều khiển displacement trong shot manifest. Dùng in-place khi gameplay/capsule hoặc Sequencer điều khiển quỹ đạo. Dùng root motion cho đòn/dịch chuyển do clip dẫn khi cần giữ điểm tiếp xúc. Với mỗi đoạn chỉ định một nguồn displacement và kiểm handoff world transform, hướng và vận tốc.", "anti_pattern": "Root motion cộng thêm dịch chuyển capsule/track, chân trượt hoặc nhân vật bật vị trí khi handoff.", "tag": "H", "sources": [], "proof": "Playblast có overlay root/capsule và log transform qua handoff.", "owner": "character_animation_agent" },
     { "id": "AN-02", "layer": "AN", "when": "Combat blend, contact và IK", "action": "Duyệt pose vào, impact và recovery ở thời gian thật và sau retime. Căn phase giữa các clip; pin chân/tay khi có contact, blend trọng số IK khi vào/ra contact. Kiểm trên địa hình và góc máy thực của shot.", "anti_pattern": "Blend làm mất hit pose, foot slide, IK snap hoặc tay xuyên mục tiêu.", "tag": "H", "sources": [], "proof": "Playblast có marker contact, IK và impact frame.", "owner": "character_animation_agent" },
