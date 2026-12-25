@@ -81,6 +81,52 @@ class KeyframesTest(unittest.TestCase):
         self.assertEqual(len(set(chosen.values())), len(ready))
         self.assertNotEqual(kf.plan({**film, "style": "hype"})["effects"], kf.plan({**film, "style": "hype", "seed": "u"})["effects"])
 
+    def test_an_ease_changes_the_way_and_nothing_else(self):
+        for name, spec in kf.catalog().items():
+            for variant in spec["variants"]:
+                plain = kf.make(name, seed="e", strength=.8, variant=variant)
+                self.assertNotIn("ease", plain)
+                for ease in (*kf.EASES, [.2, 0, .1, 1]):
+                    if kf.takes(name, ease):
+                        with self.assertRaises(ValueError):
+                            kf.make(name, seed="e", ease=ease)
+                        continue
+                    one = kf.make(name, seed="e", strength=.8, variant=variant, ease=ease)
+                    said = f"{name} {variant} {ease}"
+                    self.assertEqual((one["params"], one["ease"]), (plain["params"], ease), said)
+                    self.assertLessEqual(one["span"][1], plain["span"][1] + 1e-6, said)
+                    self.assertEqual(one["tracks"].keys(), plain["tracks"].keys(), said)
+                    for track, keys in one["tracks"].items():
+                        frames = [k[0] for k in keys]
+                        self.assertEqual(frames, sorted(frames), said)
+                        if not track.startswith("b.") or name == "slide":            # starts and ends where it did; at the cut the ease decides
+                            self.assertAlmostEqual(keys[0][1], plain["tracks"][track][0][1], 5, said + track)
+                        if not track.startswith("a.") or name == "slide":
+                            self.assertAlmostEqual(keys[-1][1], plain["tracks"][track][-1][1], 5, said + track)
+                    if "speed" in one["tracks"]:
+                        self.assertGreaterEqual(min(v for _, v, _ in one["tracks"]["speed"]), 0, said)
+                        if variant == "catch":
+                            film, shown = kf.source_seconds({**one, "span": [0, one["tracks"]["speed"][-1][0]]})
+                            self.assertAlmostEqual(film, shown, 2, said)
+
+    def test_eases_run_from_0_to_1_and_a_plate_hides_its_cut(self):
+        for name in kf.EASES:
+            move = kf.easing(name)
+            self.assertAlmostEqual(move(0), 0, 6)
+            self.assertAlmostEqual(move(1), 1, 6)
+            top = max(move(k / 200) for k in range(201))
+            self.assertEqual(top > 1.01, name in ("overshoot", "elastic"), name)
+            plate = kf.make("fore_wipe", seed="e", ease=name)
+            self.assertLess(abs(kf.at(plate, "plate", 0)), .05, name)
+        for wrong in ("quick", [0, 1], [2, 0, .5, 1]):
+            with self.assertRaises(ValueError):
+                kf.easing(wrong)
+        film = {"clips": [{"long": 2, "view": "top"}, {"long": 2, "view": "top"}], "marks": [{"at": 2, "kind": "cut", "use": "slide", "ease": "bounce"}]}
+        self.assertEqual(kf.plan(film)["effects"][0]["ease"], "bounce")
+        film["marks"][0]["ease"] = "quick"
+        with self.assertRaises(ValueError):
+            kf.plan(film)
+
     def test_moves_keep_to_the_cameras_they_suit(self):
         film = lambda a, b, **mark: {"seed": "v", "clips": [{"long": 2, "view": a}, {"long": 2, "view": b}], "marks": [{"at": 2, "kind": "cut", "strength": 1, **mark}]}
         made = lambda *a, **k: [e["technique"] for e in kf.plan(film(*a, **k))["effects"]]
@@ -160,6 +206,11 @@ class KeyframesTest(unittest.TestCase):
                 pictures = [film.frame(n) for n in range(film.count)]
                 self.assertEqual((len(pictures), film.empty), (60, 0), name)
                 self.assertGreater(min(float(p.min()) for p in pictures), .30, name)      # grey clips: nothing darker than the darker one
+            for name, ease, at in (("slide", "overshoot", 1), ("punch_cut", "elastic", 1), ("hit_kick", "bounce", 1.3), ("flash_cut", "overshoot", 1)):
+                effect = {"at": at, **kf.make(name, seed="r", strength=.9, size=(160, 90), room=(1, 1), ease=ease, variant="white" if name == "flash_cut" else None)}
+                film = Film({"fps": 30, "size": [160, 90], "clips": clips, "effects": [effect]})
+                self.assertGreater(min(float(film.frame(n).min()) for n in range(20, 50)), .30, (name, ease))
+                self.assertEqual(film.empty, 0, (name, ease))
             marks = [{"at": .3, "kind": "hit", "use": "hit_shake", "strength": 1}, {"at": 1, "kind": "cut", "use": "slide", "variant": "overshoot"}, {"at": 1.5, "kind": "hit", "use": "hit_shake"}]
             film = Film(kf.plan({"fps": 30, "size": [160, 90], "seed": "p", "clips": clips, "marks": marks}))
             self.assertGreater(min(film.zoom), 1)
@@ -177,7 +228,13 @@ class KeyframesTest(unittest.TestCase):
             self.assertEqual(run("make", "hit_shake", "--seed", "a", "--set", "far=.01", "-o", str(out)).returncode, 0)
             self.assertEqual(json.loads(out.read_text())["params"]["far"], .01)
             self.assertIn("frame,", run("frames", str(out)).stdout)
+            self.assertEqual(run("make", "slide", "--ease", ".3,0,.2,1", "-o", str(out)).returncode, 0)
+            self.assertEqual(json.loads(out.read_text())["ease"], [.3, 0, .2, 1])
         self.assertNotEqual(run("make", "no_such_thing").returncode, 0)
+        self.assertNotEqual(run("make", "drift", "--ease", "in").returncode, 0)
+        self.assertEqual(json.loads(run("eases", "--json").stdout)["never_back"], ["hit_stop", "speed_ramp"])
+        self.assertIn("smooth_shake", json.loads(run("suits", "top", "--json").stdout)["cut"])
+        self.assertIn("techniques", json.loads(run("list", "--json").stdout))
 
 
 if __name__ == "__main__":

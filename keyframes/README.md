@@ -37,7 +37,32 @@ python3 scripts/keyframe_render.py edit.json --check                           #
 - `direction`: hướng chuyển động trên màn hình, 0 là sang phải, 90 là xuống. `focus`: điểm đứng yên, tính theo tỉ lệ khung.
 - `strength`: 0 là chạm nhẹ, 1 là cú hạ quan trọng nhất phim.
 - Muốn tự quyết thì ghi `use` (tên kỹ thuật hoặc `"none"`), `variant`, `set`; các giá trị này thắng phần ngẫu nhiên.
+- `ease`: kiểu gia tốc, xem [bên dưới](#kiểu-gia-tốc-ease).
 - `anchor` `[giây trên phim, giây trong clip]`: giữ khoảnh khắc đó đúng mốc dù tốc độ có đổi.
+
+## Kiểu gia tốc: `ease`
+
+Mỗi mốc nhận thêm `"ease"`: chuyển động chạy từ đầu tới cuối theo đường cong nào. Không ghi thì mỗi kỹ thuật giữ đường cong riêng của nó.
+
+| `ease` | Cảm giác |
+|---|---|
+| `linear` | Đều từ đầu tới cuối |
+| `in` | Vào chậm, càng về cuối càng nhanh |
+| `out` | Vào nhanh, dừng êm |
+| `in_out` | Chậm hai đầu, nhanh ở giữa |
+| `overshoot` | Đi quá đích một chút rồi về |
+| `bounce` | Chạm đích rồi nảy lại vài lần |
+| `elastic` | Rung quanh đích như dây thun rồi đứng |
+| `[x1, y1, x2, y2]` | Đường của bạn: bốn số Bezier như trong CSS và After Effects |
+
+- Qua chỗ cắt, đường cong chạy xuyên cả hai cảnh: nửa đầu đưa cảnh cũ đi, nửa sau đưa cảnh mới vào.
+- `hit_stop` và `speed_ramp` đổi thời gian nên không nhận `overshoot`, `bounce`, `elastic` hay đường của bạn vượt ra ngoài khoảng 0 tới 1: phim sẽ chạy lùi. `drift` trôi đều nên không nhận `ease`.
+- Đổi `ease` không đổi các giá trị đã rút từ seed (độ xa, độ dài, hướng), chỉ đổi cách đi.
+
+```bash
+python3 scripts/keyframes.py eases                         # các kiểu; thêm --json để giao diện vẽ hình minh họa
+python3 scripts/keyframes.py make slide --ease overshoot
+```
 
 ## Kỹ thuật
 

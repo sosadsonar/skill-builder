@@ -272,18 +272,21 @@ class Film:
                 self.empty = max(self.empty, empty)
                 yield picture
 
-    def write(self, output, jobs=1):
+    def write(self, output, jobs=1, say=lambda done: None):
+        """say: told after every picture how many there are."""
         output, (w, h) = Path(output), self.size
         if not output.suffix:
             output.mkdir(parents=True, exist_ok=True)
             for n, picture in enumerate(self.pictures(jobs)):
                 cv2.imwrite(str(output / f"{n:05d}.png"), picture)
+                say(n + 1)
             return
         kind = ["-c:v", "prores_ks", "-profile:v", "3", "-pix_fmt", "yuv422p10le"] if output.suffix == ".mov" else ["-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p"]
         work = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(self.fps), "-i", "-", *kind,
                                  "-movflags", "+faststart", str(output)], stdin=subprocess.PIPE)
-        for picture in self.pictures(jobs):
+        for n, picture in enumerate(self.pictures(jobs)):
             work.stdin.write(picture.tobytes())
+            say(n + 1)
         work.stdin.close()
         if work.wait():
             raise ValueError("ffmpeg could not write the film")
@@ -310,6 +313,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=4, help="processes at a time; 1920 x 1080 needs up to 1 GB each")
     parser.add_argument("--clock", type=Path, help="writes which second of which clip every frame shows, for sound that follows changes of speed")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--progress", action="store_true", help="prints PICTURE 12/300 after every picture, for an interface")
     args = parser.parse_args()
     if not args.output and not args.check:
         parser.error("name an output, or --check")
@@ -319,7 +323,7 @@ def main():
         if args.clock:
             args.clock.write_text(json.dumps({"fps": film.fps, "clips": film.shown()}))
         if not args.check:
-            film.write(args.output, args.jobs)
+            film.write(args.output, args.jobs, (lambda done: print(f"PICTURE {done}/{film.count}", flush=True)) if args.progress else lambda done: None)
             print(f"{args.output}: {film.count} pictures, {film.count / film.fps:.2f} s; empty edge at most {film.empty:.2%} of a picture")
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"error: {error}\n")

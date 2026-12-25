@@ -6,14 +6,20 @@
     python3 scripts/keyframes.py suits top [close]                      what suits a camera angle, or a cut from one to another; the combos
     python3 scripts/keyframes.py plan marks.json -o edit.json           chooses and makes one effect for every mark
     python3 scripts/keyframes.py frames k.json                          one row per frame (CSV), for any other program
+    python3 scripts/keyframes.py eases [overshoot]                      the easings, or one of them as rows of time and place
+"list", "suits" and "eases" print JSON with --json, for an interface.
 
 marks.json: {"fps": 30, "size": [1920, 804], "seed": "film", "marks": [{"at": 12.4, "kind": "hit", "strength": .8, "direction": 20,
-"focus": [.4, .5], "use": "speed_ramp"}]}. The times come from the editor or from the match, never from guessing beats. "kind" is cut, hit, drop or
+"focus": [.4, .5], "use": "speed_ramp", "ease": "overshoot"}]}. The times come from the editor or from the match, never from guessing beats. "kind" is cut, hit, drop or
 calm; "cut": true when a hit or a drop is also a cut; "use" (a technique, or "none"), "variant" and "set" are optional and win over chance. "direction" is where things move on the screen (0 right, 90 down).
 
 Which move suits which camera is in techniques.json ("views", "combos", "suits" of every technique) and plan keeps to it: each of the "clips" says
 "view": top, side, close or eyes (two of them, ["top", "side"], when the camera changes on the way), and may name a "combo". Without clips: "views": [[0, "top"], [2.4, "close"]]. A cut between different angles
 stays plain, unless an effect fills the picture there ("burst": true on the mark). A "use" that does not suit is an error; "force": true insists.
+
+"ease" is how a move runs from its start to its end: linear, in, out, in_out, overshoot, bounce, elastic, or four numbers of your own [x1, y1, x2, y2]. Over
+a cut it runs through both shots: its first half carries the old picture away, its second half brings the new one in. Without it every technique
+keeps the curves it was made with. drift takes none; hit_stop and speed_ramp none that goes back, or the film would run backwards.
 
 How a value is found: the range in keyframes/techniques.json, then the strength of the hit, the room to the neighbouring marks, and last a small
 draw from the seed. What belongs together is drawn together. The speed of a zoom is the same on both sides of a cut.
@@ -50,6 +56,41 @@ def bezier(curve, x):
         else:
             high = t
     return 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t * t * y2 + t ** 3
+
+
+def bounce(x):
+    n, d = 7.5625, 2.75
+    for start, middle, up in ((1, 0, 0), (2, 1.5, .75), (2.5, 2.25, .9375), (3, 2.625, .984375)):
+        if x < start / d:
+            return n * (x - middle / d) ** 2 + up
+    return 1.0
+
+
+def elastic(x):
+    return 0.0 if x <= 0 else 1.0 if x >= 1 else 2 ** (-10 * x) * math.sin((x * 10 - .75) * 2 * math.pi / 3) + 1
+
+
+EASES = {"linear": LINE, "in": (.32, 0, .67, 0), "out": (.33, 1, .68, 1), "in_out": (.65, 0, .35, 1), "overshoot": (.34, 1.56, .64, 1), "bounce": bounce, "elastic": elastic}
+GOES_BACK, TIME, NO_EASE = {"overshoot", "bounce", "elastic"}, {"hit_stop", "speed_ramp"}, {"drift"}
+
+
+def easing(ease):
+    """The function 0..1 -> 0..1 of a name or of four numbers."""
+    if isinstance(ease, str):
+        if ease not in EASES:
+            raise ValueError(f"no ease {ease}; there are {', '.join(EASES)}, or four numbers")
+        ease = EASES[ease]
+    elif len(ease) != 4 or not all(isinstance(v, (int, float)) for v in ease) or not (0 <= ease[0] <= 1 and 0 <= ease[2] <= 1):
+        raise ValueError("an ease of your own is [x1, y1, x2, y2], x1 and x2 between 0 and 1")
+    return ease if callable(ease) else lambda x: bezier(ease, x)
+
+
+def takes(name, ease):
+    """Why a technique cannot take an ease, or \"\"."""
+    if name in NO_EASE:
+        return f"{name} runs on and on: there is nothing to ease"
+    back = ease in GOES_BACK if isinstance(ease, str) else not (0 <= ease[1] <= 1 and 0 <= ease[3] <= 1)
+    return f"{name} changes time: an ease that goes back would play the film backwards" if name in TIME and back else ""
 
 
 def value(keys, frame):
@@ -308,6 +349,77 @@ def parallax(d, c):
     return {"cam.y": [[0, far * 1.5, LINE], [long, -far * 1.5, curve]], "cam.z": [[0, 0, LINE], [long, deep * .4, curve]]}
 
 
+def eased(name, tracks, d, c, ease):
+    """The same move along another curve, one key a frame. What was drawn (how far, how long, which way) stays."""
+    move, sample = easing(ease), lambda first, last, rows: [[f, rows(f), LINE] for f in (*range(math.ceil(first), math.floor(last)), math.floor(last))]
+    first, last = min(k[0][0] for k in tracks.values()), max(k[-1][0] for k in tracks.values())
+    through = lambda f: move(.5 * (1 + f / -first) if f < 0 else .5 + .5 * f / last)         # 0..1 over both sides of a cut
+    away, home = lambda f: 2 * through(f), lambda f: 2 * (1 - through(f))
+    if name in ("punch_cut", "whip", "roll_cut"):
+        out = {}
+        for track, keys in tracks.items():
+            rest, before = REST[track[2:]], track[0] == "a"
+            if before:
+                far = keys[-1][1] - rest
+                out[track] = sample(first, 0, lambda f: rest + far * (away(f) if f < 0 else 2 * move(.5)))
+            elif name == "punch_cut" and c["variant"] == "through":              # goes on inwards, then settles
+                far, half = keys[1][1] - rest, last / 2
+                out[track] = sample(0, last, lambda f: rest + far * (move(f / half) if f < half else 1 - move((f - half) / half)))
+            else:
+                far = keys[0][1] - rest
+                out[track] = sample(0, last, lambda f: rest + far * home(f))
+        return out
+    if name == "slide":
+        first, last = tracks["a.skew"][0][0], tracks["a.skew"][-1][0]            # without the extra way of "overshoot": the ease does that
+        run, tilt = lambda f: move((f - first) / (last - first)), tracks["a.skew"][1][1]
+        axis = "x" if "a.x" in tracks else "y"
+        start = tracks[f"b.{axis}"][0][1]
+        lean = sample(first, last, lambda f: 4 * tilt * (f - first) * (last - f) / (last - first) ** 2)
+        return {f"a.{axis}": sample(first, last, lambda f: -start * run(f)), f"b.{axis}": sample(first, last, lambda f: start - start * run(f)), "a.skew": lean, "b.skew": lean}
+    if name == "smooth_shake":
+        half, out = max(3, round(c["fps"] / d("beat") / 2)), {}
+        size = lambda f: min(max(away(f) if f < 0 else home(f), -.6), 1.4)
+        for track in ("x", "y", "rot"):
+            late = half / 4 if track == "y" and c["variant"] == "loop" else 0
+            far = next((v for f, v, _ in tracks[track] if f >= 0), 0)            # the first swing after the cut is a full one
+            out[track] = sample(first, last, lambda f: far * math.sin(math.pi * (f - late) / half) * size(f))
+        deep = tracks["a.scale"][-1][1] - 1
+        return {**out, "a.scale": sample(first, 0, lambda f: 1 + deep * (away(f) if f < 0 else 2 * move(.5))), "b.scale": sample(0, last, lambda f: 1 + deep * home(f))}
+    if name == "flash_cut":
+        (track, keys), = tracks.items()
+        rest, far = keys[0][1], keys[1][1] - keys[0][1]
+        return {track: sample(first, last, lambda f: rest + far * min(max(away(f) if f < 0 else home(f), 0), 1))}
+    if name == "mask_reveal":
+        return {"mask": sample(0, last, lambda f: min(max(move(f / last), 0), 1))}
+    if name == "fore_wipe":                              # wherever the ease is half way, the plate has to stand before the cut
+        middle = next(k / 1000 for k in range(1001) if move(k / 1000) >= .5)
+        return {"plate": sample(first, last, lambda f: 2 * move((f - first) / -first * middle if f < 0 else middle + f / last * (1 - middle)) - 1)}
+    if name == "hit_shake":                              # the swings stay, the way they die away is the ease
+        fade = lambda f: math.exp(-3.2 * f / last) * (1 - f / last)
+        out = {}
+        for track, keys in tracks.items():
+            swing = {f: v / fade(f) for f, v, _ in keys[1:] if fade(f) > 1e-6}
+            out[track] = [[0, 0, LINE], *([f, v * (1 - move(f / last)), LINE] for f, v in swing.items()), [last, 0, LINE]]
+        return out
+    if name == "hit_kick":
+        return {track: [[0, keys[0][1], LINE], *sample(0, last, lambda f: keys[2][1] + (keys[1][1] - keys[2][1]) * (1 - move(f / last)))] for track, keys in tracks.items()}
+    if name == "hit_stop":
+        out, deep, end = dict(tracks), tracks["scale"][1][1] - 1, tracks["scale"][-1][0]
+        out["scale"] = [[0, 1, LINE], *sample(0, end, lambda f: 1 + deep * (1 - move(f / end)))]
+        if c["variant"] == "catch":                      # the lost time comes back along the ease, all of it
+            still, end = tracks["speed"][2][0], tracks["speed"][-1][0]
+            steps = [(f, 1 + still * (move((f + 1 - still) / (end - still)) - move((f - still) / (end - still)))) for f in range(still, end)]
+            out["speed"] = [*tracks["speed"][:3], *(key for f, v in steps for key in ([f, v, LINE], [f + 1, v, LINE])), [end, 1, LINE]]
+        return out
+    if name == "speed_ramp":
+        keys = tracks["speed"]
+        out = [keys[0]]
+        for (f0, v0, _), (f1, v1, _) in zip(keys, keys[1:]):
+            out += [[f1, v1, LINE]] if v0 == v1 else sample(f0, f1, lambda f: v0 + (v1 - v0) * move((f - f0) / (f1 - f0)))[1:]
+        return {"speed": out}
+    return {track: sample(keys[0][0], keys[1][0], lambda f, k=keys: k[0][1] + (k[1][1] - k[0][1]) * move((f - k[0][0]) / (k[1][0] - k[0][0]))) for track, keys in tracks.items()}
+
+
 for _k in ("x", "y", "z"):
     REST.setdefault(_k, 0.0)
 REST.update({"mask": 0.0, "plate": -1.0})
@@ -326,7 +438,7 @@ def manners(style):
     return ready.get(style, {})
 
 
-def make(name, *, seed="0", strength=.6, fps=30, size=(1920, 1080), room=(None, None), direction=0.0, focus=(.5, .5), variant=None, avoid=(), fixed=None, style=None, most=1.0, source=None):
+def make(name, *, seed="0", strength=.6, fps=30, size=(1920, 1080), room=(None, None), direction=0.0, focus=(.5, .5), variant=None, avoid=(), fixed=None, style=None, most=1.0, source=None, ease=None):
     """One effect. room: seconds to the mark before and after; source: pictures a second of the shot; avoid: variants used just now; style: one of "styles" in the catalogue."""
     spec, manner = catalog()[name], manners(style)
     strength = round(min(max(strength + manner.get("strength", 0), 0), 1), 4)
@@ -339,8 +451,12 @@ def make(name, *, seed="0", strength=.6, fps=30, size=(1920, 1080), room=(None, 
     draw = Draw(spec, f"{seed}|{name}|{variant}", strength, room, fps, fixed or {}, manner.get("pace"))
     context = {"fps": fps, "size": list(size), "room": list(room), "direction": direction, "variant": variant}
     tracks = MAKERS[name](draw, context)
+    if ease:
+        if takes(name, ease):
+            raise ValueError(takes(name, ease))
+        tracks = eased(name, tracks, draw, context, ease)
     effect = {"technique": name, "kind": spec["kind"], "variant": variant, "seed": str(seed), "strength": strength, **{k: context[k] for k in ("fps", "size", "direction")},
-              "focus": list(focus), **({"source_fps": source} if source else {}), "params": {k: round(v, 5) for k, v in draw.got.items()}, "edge": "mirror" if name in MIRROR else "margin",
+              "focus": list(focus), **({"source_fps": source} if source else {}), **({"ease": ease if isinstance(ease, str) else list(ease)} if ease else {}), "params": {k: round(v, 5) for k, v in draw.got.items()}, "edge": "mirror" if name in MIRROR else "margin",
               "tracks": {k: [[f, round(v, 6), list(curve)] for f, v, curve in keys] for k, keys in tracks.items()}}
     effect["span"] = [min(k[0][0] for k in effect["tracks"].values()), max(k[-1][0] for k in effect["tracks"].values())]
     effect["margin"] = 0.0 if name in MIRROR else round(margin(effect), 4)
@@ -512,6 +628,11 @@ def plan(film):
             if not any(weights):
                 continue
             names = random.Random(f"{seed}|technique").choices(pool, weights)
+        ease = mark.get("ease")
+        if ease:
+            easing(ease)                                 # a wrong one is an error even when no effect takes it
+            if mark.get("use") and len(names) == 1 and takes(names[0].split(".")[0], ease):
+                raise ValueError(f"{mark['at']} s: {takes(names[0].split('.')[0], ease)}")
         room = [mark["at"] - marks[n - 1]["at"] if n else None, marks[n + 1]["at"] - mark["at"] if n + 1 < len(marks) else None]
         if kind == "calm":
             room[1] = mark.get("long", room[1])
@@ -519,7 +640,7 @@ def plan(film):
             name, _, wanted = one.partition(".")
             most = ready[name]["suits"].get("most", {}).get(after, 1) if not mark.get("force") else 1
             effect = make(name, seed=seed, strength=mark.get("strength", .6), most=most, fps=fps, size=size, room=room, direction=mark.get("direction", 0.0), focus=mark.get("focus", (.5, .5)),
-                          variant=wanted or mark.get("variant"), avoid=used.get(name, [])[-1:], fixed=mark.get("set") if len(names) == 1 else None, style=film.get("style"), source=source)
+                          variant=wanted or mark.get("variant"), avoid=used.get(name, [])[-1:], fixed=mark.get("set") if len(names) == 1 else None, style=film.get("style"), source=source, ease=None if ease and takes(name, ease) else ease)
             used.setdefault(name, []).append(effect["variant"])
             last = name
             out.append({"at": mark["at"], "mark": kind, **({"view": after if before == after else f"{before}-{after}"} if after else {}), **effect})
@@ -540,13 +661,21 @@ def frames(effect):
         yield [f, *(round(at(effect, n, f), 6) for n in names)]
 
 
+def read_ease(text):
+    return [float(v) for v in text.split(",")] if text and "," in text else text
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="what", required=True)
-    sub.add_parser("list")
+    names = sub.add_parser("list")
     fit = sub.add_parser("suits")
     fit.add_argument("view")
     fit.add_argument("to", nargs="?")
+    curves = sub.add_parser("eases")
+    curves.add_argument("ease", nargs="?")
+    for p in (names, fit, curves):
+        p.add_argument("--json", action="store_true")
     one = sub.add_parser("make")
     one.add_argument("technique")
     one.add_argument("--seed", default="0")
@@ -559,6 +688,7 @@ def main():
     one.add_argument("--focus", default=".5,.5", help="the point that stays in place, 0..1")
     one.add_argument("--variant")
     one.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="a value of your own; the others stay as drawn")
+    one.add_argument("--ease", help="a name from eases, or four numbers x1,y1,x2,y2")
     many, rows = sub.add_parser("plan"), sub.add_parser("frames")
     many.add_argument("marks", type=Path)
     for p in (one, many):
@@ -568,6 +698,21 @@ def main():
         p.add_argument("-o", "--out", type=Path)
     args = parser.parse_args()
     try:
+        if args.what == "eases":
+            wanted = [read_ease(args.ease)] if args.ease else list(EASES)
+            shown = {e if isinstance(e, str) else "own": {"bezier": None if isinstance(e, str) and callable(EASES[e]) else list(EASES[e] if isinstance(e, str) else e), "goes_back": bool(takes("hit_stop", e)),
+                     "rows": [[k / 50, round(easing(e)(k / 50), 5)] for k in range(51)]} for e in wanted}
+            print(json.dumps({"eases": shown, "without": sorted(NO_EASE), "never_back": sorted(TIME)}) if args.json else "\n".join(
+                f"{name:10s} {'goes past its end, not for ' + ', '.join(sorted(TIME)) if e['goes_back'] else ''}" + ("".join(f"\n  {x:.2f} {y:.3f}" for x, y in e["rows"]) if args.ease else "") for name, e in shown.items()))
+            return
+        if args.what == "list" and args.json:
+            print(CATALOG.read_text(encoding="utf-8"))
+            return
+        if args.what == "suits" and args.json:
+            to = args.to or args.view
+            print(json.dumps({"cut": fitting(args.view, to, True, False, ("cut",)), "burst": fitting(args.view, to, True, True, ("cut",)),
+                              **{kind: [k for k in fitting(to, to, False, False, (kind,)) if catalog()[k]["kind"] != "transition"] for kind in ("hit", "calm")}}))
+            return
         if args.what == "list":
             for name, manner in json.loads(CATALOG.read_text(encoding="utf-8"))["styles"].items():
                 print(f"--style {name:10s} {manner['vi']}")
@@ -591,7 +736,7 @@ def main():
             return
         if args.what == "make":
             result = make(args.technique, seed=args.seed, strength=args.strength, fps=args.fps, size=[int(v) for v in args.size.split("x")], room=(args.before, args.after),
-                          direction=args.direction, focus=[float(v) for v in args.focus.split(",")], variant=args.variant, fixed=dict(v.split("=", 1) for v in args.set), style=args.style)
+                          direction=args.direction, focus=[float(v) for v in args.focus.split(",")], variant=args.variant, fixed=dict(v.split("=", 1) for v in args.set), style=args.style, ease=read_ease(args.ease))
         elif args.what == "plan":
             film = json.loads(args.marks.read_text(encoding="utf-8"))
             result = plan({**film, "style": args.style or film.get("style")})
