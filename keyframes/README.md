@@ -56,7 +56,7 @@ Mỗi mốc nhận thêm `"ease"`: chuyển động chạy từ đầu tới cu�
 | `[x1, y1, x2, y2]` | Đường của bạn: bốn số Bezier như trong CSS và After Effects |
 
 - Qua chỗ cắt, đường cong chạy xuyên cả hai cảnh: nửa đầu đưa cảnh cũ đi, nửa sau đưa cảnh mới vào.
-- `hit_stop` và `speed_ramp` đổi thời gian nên không nhận `overshoot`, `bounce`, `elastic` hay đường của bạn vượt ra ngoài khoảng 0 tới 1: phim sẽ chạy lùi. `drift` trôi đều nên không nhận `ease`.
+- `hit_stop` và `speed_ramp` đổi thời gian nên không nhận `overshoot`, `bounce`, `elastic` hay đường của bạn vượt ra ngoài khoảng 0 tới 1: phim sẽ chạy lùi. `drift` trôi đều, còn `freeze` và `rewind` chỉ có đứng hoặc chạy, nên cả ba không nhận `ease`.
 - Đổi `ease` không đổi các giá trị đã rút từ seed (độ xa, độ dài, hướng), chỉ đổi cách đi.
 
 ```bash
@@ -76,12 +76,29 @@ python3 scripts/keyframes.py make slide --ease overshoot
 | [`flash_cut`](gif/flash_cut.gif) | Chớp sáng hoặc tối qua chỗ cắt | cắt, trúng đòn, drop | white, dark, burn | Chiêu lóe kín khung, sang một không gian khác. | Quá 3 lần trong một giây (nguy cơ co giật). |
 | [`mask_reveal`](gif/mask_reveal.gif) | Mặt nạ mở ra cảnh mới | cắt, drop | iris, blade, spread | Mở từ vũ khí, chiêu, hoặc chỗ tướng gục. Cùng một cảnh với hai bản màu: map đổi theme hay trở về gốc. | Hai cảnh sáng tối giống nhau: không thấy ranh giới. |
 | [`fore_wipe`](gif/fore_wipe.gif) | Vật tiền cảnh quét qua che chỗ cắt | cắt | rock, post | Máy đang đi ngang; đá, cây hay vai người lướt sát ống kính. | Tấm che không phủ kín khung ở đúng frame 0. |
+| [`dissolve`](gif/dissolve.gif) ◦ | Hòa hai cảnh | cắt | even, glow | Thời gian trôi êm, hồi tưởng, nối cảnh lặng. | Giữa giao tranh: hai hình chồng nhau làm mất cú đánh. |
+| [`dip`](gif/dip.gif) ◦ | Tối dần rồi sáng lại | cắt | black, white | Hết một pha, sang pha khác hẳn; sau cú chết của mình. | Nhiều hơn vài lần mỗi phim: phim bị chia vụn. |
+| [`wipe`](gif/wipe.gif) ◦ | Gạt ngang | cắt, drop | line, clock | Hai nơi cùng lúc, giọng vui, bản tin. | Cảnh cần thật: người xem thấy rõ bàn tay người dựng. |
 | [`hit_shake`](gif/hit_shake.gif) | Rung khi trúng đòn, tắt dần | trúng đòn, drop | kick, rattle, tilt | Ngay cú trúng đòn; hướng rung theo hướng đòn. | Rung suốt cảnh. |
 | [`hit_kick`](gif/hit_kick.gif) | Nảy khung và tách màu khi trúng đòn | trúng đòn | both, punch, split | Cú đánh thường; nhẹ hơn rung nên dùng được nhiều hơn. | Chồng lên flash trắng. |
 | [`hit_stop`](gif/hit_stop.gif) | Khựng hình ở đòn trúng | trúng đòn | hold, catch | Đòn cận chiến nặng. | Vắt qua chỗ cắt, hoặc khi nhạc đang chạy đều. |
+| [`freeze`](gif/freeze.gif) ◦ | Đứng hình | trúng đòn, drop | push, still | Giới thiệu tướng, đặt chữ lên hình, chốt cú hạ cuối. | Giữa pha đang chạy theo nhạc. |
+| [`rewind`](gif/rewind.gif) ◦ | Tua ngược rồi xem lại | trúng đòn, drop | again, slow | Cú hạ nhanh quá, người xem cần nhìn lại. | Hơn một lần mỗi phim; cú đánh nằm sát đầu cảnh. |
 | [`speed_ramp`](gif/speed_ramp.gif) | Đổi tốc độ quanh cú đánh | trúng đòn, drop | land, rush, after | Khoảnh khắc đáng xem lại nhất của một pha. | Cận cảnh; cú nào cũng chậm thì không cú nào đáng nhớ. |
 | [`drift`](gif/drift.gif) | Trôi máy êm như cầm tay | cảnh lặng | hand, float | Cảnh tĩnh, chân dung trước giao tranh. | Nhanh hơn một nhịp mỗi giây: thành run máy. |
 | [`parallax`](gif/parallax.gif) | Parallax nhiều lớp | cảnh lặng | push, side, rise | Mở đầu, chân dung, ảnh nền tách lớp. | Cảnh 3D đã có máy di chuyển thật. |
+
+◦ Chỉ có khi bạn ghi `use`. `plan` không tự chọn năm kỹ thuật này, vì chúng nói với người xem một điều (hết pha, xem lại, đứng lại mà nhìn) chứ không chỉ nối hai hình.
+
+Công thức của năm kỹ thuật đó, với `m` là phần của cảnh sau trong hình:
+
+| Kỹ thuật | Công thức |
+|---|---|
+| `dissolve` | `m` đi từ 0 tới 1 trong `long` giây, một nửa trước chỗ cắt, một nửa sau. Hình = A(1 − m) + B·m. `glow`: chỗ sáng của B có `m` lớn hơn, tối đa `deep` |
+| `dip` | Tối dần `up` giây, giữ tối `hold` giây quanh chỗ cắt, sáng lại `down` giây. `down` dài hơn `up` vì mắt cần thời gian đọc cảnh mới |
+| `wipe` | B hiện ở nơi có `f < m`. `line`: `f` là vị trí theo hướng `direction`. `clock`: `f` là góc quanh tâm chia cho 360° |
+| `freeze` | Tốc độ 0 trong `still` giây rồi về 1. `push`: phóng thêm `deep` trong lúc đứng |
+| `rewind` | Chạy tiếp `wait` giây cho thấy đòn trúng, lùi `back` giây phim với tốc độ −`fast`, rồi chạy lại ở tốc độ 1 (`again`) hoặc 0,45 (`slow`) |
 
 **Smooth shake khác rung trúng đòn ở đâu:** `hit_shake` nhanh (9–14 lần/giây) và nhỏ (0,4–1,4% bề ngang), bật ra ở cú đánh rồi tắt. `smooth_shake` chậm (3–5,5 lần/giây) và rộng (4–12%), lớn dần tới chỗ cắt rồi tắt ở cảnh sau. Hai cảnh đi chung một đường cong, chỗ cắt rơi vào lúc hình đi nhanh nhất nên bị nhòe che mất.
 
@@ -106,12 +123,15 @@ Tool chỉ chọn trong bảng này. Khai góc máy cho từng clip: `"view": "t
 | `flash_cut` | được | được | được | – | – | khi chiêu phủ kín khung |
 | `mask_reveal` | **hợp** | ít | ít | – | – | khi chiêu phủ kín khung |
 | `fore_wipe` | – | **hợp** | **hợp** | **hợp** | **hợp** | – |
+| `dissolve`, `dip`, `wipe` | được | được | được | được | được | được |
 
 | Trúng đòn, cảnh lặng | nhìn từ trên | ngang tầm | cận cảnh | góc nhìn thứ nhất |
 |---|---|---|---|---|
 | `hit_shake` | **hợp** | được | ít, lực tối đa 0,4 | được, lực tối đa 0,5 |
 | `hit_kick` | **hợp** | **hợp** | được, lực tối đa 0,5 | được, lực tối đa 0,5 |
 | `hit_stop` | ít | **hợp** | **hợp** | – |
+| `freeze` | được | được | được | ít |
+| `rewind` | được | được | ít | ít |
 | `speed_ramp` | **hợp** | **hợp** | – | – |
 | `drift` | được | **hợp** | **hợp** | – |
 | `parallax` | – | được | **hợp** | – |

@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from keyframes import at, side                          # noqa: E402
 
 SHUTTER = .5                              # share of a frame in which the picture is taken: blur from the keyframes themselves
-BOTH_SEEN = {"slide", "mask_reveal"}
+BOTH_SEEN = {"slide", "mask_reveal", "dissolve", "wipe"}
 
 
 class Pictures:
@@ -81,7 +81,7 @@ class Pictures:
     def swept(self, second, step, shutter):
         """The picture of a second in a clip that does not run at its own speed: smeared along the way it goes while the shutter is open."""
         place, way = second * self.fps + 1e-6, step * self.fps * shutter
-        many = min(max(math.ceil(way * 3), 1), 6)
+        many = min(max(math.ceil(abs(way) * 3), 1), 6)     # way is below 0 while the film runs backwards
         return np.mean([self.between(place + way * k / many) for k in range(many)], 0) if many > 1 else self.between(place)
 
     def at(self, second, step):
@@ -121,13 +121,25 @@ def seed_of(effect):
     return sum(ord(c) * (k + 7) for k, c in enumerate(effect["seed"])) % 100003
 
 
-def opened(effect, frame, w, h):
-    """How much of picture b is seen where, 0..1."""
-    done, soft, rough = at(effect, "mask", frame), effect["params"]["soft"], effect["params"]["rough"]
+def opened(effect, frame, w, h, next_=None):
+    """How much of picture b (next_) is seen where, 0..1."""
+    done = at(effect, "mask", frame)
+    if effect["technique"] == "dissolve":
+        if effect["variant"] == "even":
+            return min(max(done, 0.0), 1.0)
+        deep = effect["params"]["deep"]                  # what is bright in the next picture comes first
+        light = cv2.GaussianBlur(next_ @ np.array([.114, .587, .299], np.float32), (0, 0), max(w / 320, .8))
+        return np.clip(done * (1 + deep) - (1 - light / max(float(light.max()), 1e-3)) * deep, 0, 1)[..., None]
+    soft, rough = effect["params"]["soft"], effect["params"].get("rough", 0)
     x, y = np.meshgrid((np.arange(w, dtype=np.float32) + .5) / w - effect["focus"][0], ((np.arange(h, dtype=np.float32) + .5) / h - effect["focus"][1]) * h / w)
     if effect["variant"] == "blade":
         angle = math.radians(effect["direction"])
         field = np.abs(-math.sin(angle) * x + math.cos(angle) * y)
+    elif effect["variant"] == "line":
+        angle = math.radians(effect["direction"])
+        field = math.cos(angle) * x + math.sin(angle) * y
+    elif effect["variant"] == "clock":
+        field = np.mod(np.arctan2(x, -y), 2 * math.pi) / (2 * math.pi)
     else:
         field = np.hypot(x, y)
         if effect["variant"] == "spread":
@@ -210,7 +222,7 @@ class Film:
             step = seconds[index + 1] - seconds[index]
             if self.film.get("between", True) and abs(step * self.fps - 1) > .02:
                 blur = next((at(e, "blur", n - e["frame"]) for e in self.touching(k) if "blur" in e["tracks"]), SHUTTER)
-                picture = source.swept(seconds[index], step, blur if step * self.fps > 1 else 0)
+                picture = source.swept(seconds[index], step, blur if abs(step) * self.fps > 1 else 0)
             else:
                 picture = source.at(seconds[index], step)
             if look:
@@ -266,7 +278,7 @@ class Film:
                     total += (pb + pa * (1 - cb)) / joint
                     covered = np.where(covered > .5, 1, covered)
                 else:
-                    share = opened(cross, t - cross["frame"], w, h)
+                    share = opened(cross, t - cross["frame"], w, h, pb)
                     total += pa * (1 - share) + pb * share
                     covered = ca * (1 - share) + cb * share
                 self.empty = max(self.empty, float((covered[2:-2, 2:-2] < .98).mean()))

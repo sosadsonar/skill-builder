@@ -78,7 +78,7 @@ def elastic(x):
 
 EASES = {"linear": LINE, "in": (.32, 0, .67, 0), "out": (.33, 1, .68, 1), "in_out": (.65, 0, .35, 1), "overshoot": (.34, 1.56, .64, 1), "bounce": bounce, "elastic": elastic}
 MOST_SPEED = 4.5                          # of a leap: faster than that a picture is only a smear
-GOES_BACK, TIME, NO_EASE = {"overshoot", "bounce", "elastic"}, {"hit_stop", "speed_ramp"}, {"drift"}
+GOES_BACK, TIME, NO_EASE = {"overshoot", "bounce", "elastic"}, {"hit_stop", "speed_ramp", "freeze", "rewind"}, {"drift", "freeze", "rewind"}
 
 
 def easing(ease):
@@ -95,7 +95,7 @@ def easing(ease):
 def takes(name, ease):
     """Why a technique cannot take an ease, or \"\"."""
     if name in NO_EASE:
-        return f"{name} runs on and on: there is nothing to ease"
+        return f"{name} {'runs on and on' if name == 'drift' else 'stands or runs, nothing in between'}: there is nothing to ease"
     back = ease in GOES_BACK if isinstance(ease, str) else not (0 <= ease[1] <= 1 and 0 <= ease[3] <= 1)
     return f"{name} changes time: an ease that goes back would play the film backwards" if name in TIME and back else ""
 
@@ -263,6 +263,42 @@ def mask_reveal(d, c):
     long, = d.times(after=["long"])
     d("soft"), d("rough")
     return {"mask": [[0, 0, LINE], [long, 1, d.curve((.30, 0, .55, 1) if c["variant"] == "spread" else (.50, 0, .75, .75))]]}
+
+
+def dissolve(d, c):
+    long, = d.times(after=["long"])
+    half = max(1, round(long / 2))                       # both pictures are there on both sides of the cut
+    d("deep")
+    return {"mask": [[-half, 0, LINE], [half, 1, d.curve((.35, 0, .65, 1))]]}
+
+
+def dip(d, c):
+    up, still, down = d.times(["up"], ["hold", "down"])
+    half = max(1, round(still / 2))
+    return {"white" if c["variant"] == "white" else "dark": [[-up - half, 0, LINE], [-half, 1, d.curve(IN)], [half, 1, LINE], [half + down, 0, d.curve(OUT)]]}
+
+
+def wipe(d, c):
+    long, = d.times(after=["long"])
+    d("soft")
+    return {"mask": [[0, 0, LINE], [long, 1, d.curve(BOTH)]]}
+
+
+def freeze(d, c):
+    still, = d.times(after=["still"])
+    out = {"speed": [[0, 1, LINE], [0, 0, LINE], [still, 0, LINE], [still, 1, LINE]]}
+    if c["variant"] == "push":
+        out["scale"] = [[0, 1, LINE], [still, 1 + d("deep"), LINE], [still + max(2, round(.12 * c["fps"])), 1, OUT]]
+    return out
+
+
+def rewind(d, c):
+    wait, back = d.times(after=["wait", "back"])
+    fast = d("fast")
+    run = max(2, round(back / fast))                     # so many frames backwards show "back" of the shot again
+    fast = back / run
+    again = [[wait + run, 1, LINE]] if c["variant"] == "again" else [[wait + run, .45, LINE], [wait + run + round(back / .45 * .8), .45, LINE], [wait + run + round(back / .45), 1, BOTH]]
+    return {"speed": [[0, 1, LINE], [wait, 1, LINE], [wait, -fast, LINE], [wait + run, -fast, LINE], *again]}
 
 
 def fore_wipe(d, c):
@@ -494,19 +530,19 @@ def eased(name, tracks, d, c, ease):
             steps = [(f, 1 + still * (move((f + 1 - still) / (end - still)) - move((f - still) / (end - still)))) for f in range(still, end)]
             out["speed"] = [*tracks["speed"][:3], *(key for f, v in steps for key in ([f, v, LINE], [f + 1, v, LINE])), [end, 1, LINE]]
         return out
-    if name == "speed_ramp":
-        keys = tracks["speed"]
+    if name in ("speed_ramp", "dip"):                    # piece by piece: what holds a value keeps holding it
+        (track, keys), = tracks.items()
         out = [keys[0]]
         for (f0, v0, _), (f1, v1, _) in zip(keys, keys[1:]):
             out += [[f1, v1, LINE]] if v0 == v1 else sample(f0, f1, lambda f: v0 + (v1 - v0) * move((f - f0) / (f1 - f0)))[1:]
-        return {"speed": out}
+        return {track: out}
     return {track: sample(keys[0][0], keys[1][0], lambda f, k=keys: k[0][1] + (k[1][1] - k[0][1]) * move((f - k[0][0]) / (k[1][0] - k[0][0]))) for track, keys in tracks.items()}
 
 
 for _k in ("x", "y", "z"):
     REST.setdefault(_k, 0.0)
 REST.update({"mask": 0.0, "plate": -1.0, "blur": .5})
-MAKERS = {f.__name__: f for f in (punch_cut, slide, whip, roll_cut, smooth_shake, flash_cut, mask_reveal, fore_wipe, hit_shake, hit_kick, hit_stop, speed_ramp, drift, parallax)}
+MAKERS = {f.__name__: f for f in (punch_cut, slide, whip, roll_cut, smooth_shake, flash_cut, mask_reveal, fore_wipe, dissolve, dip, wipe, hit_shake, hit_kick, hit_stop, freeze, rewind, speed_ramp, drift, parallax)}
 MIRROR = {"whip", "roll_cut", "smooth_shake"}      # the blur hides a mirrored edge; no margin could be big enough
 
 
@@ -719,7 +755,7 @@ def plan(film):
                 can = [k for k in fitting(before, after, crossing, burst, (kind,))]
                 raise ValueError(f"{one} at {mark['at']} s does not suit {there}. Fitting: {', '.join(can) or 'a plain cut'} (\"use\": \"none\"). \"force\": true insists.")
         if not names:
-            pool = [k for k, spec in ready.items() if kind in spec["for"] and spec["kind"] != "layers"
+            pool = [k for k, spec in ready.items() if kind in spec["for"] and spec["kind"] != "layers" and spec.get("auto", True)
                     and (spec["kind"] != "transition" or crossing or k == "flash_cut" and kind == "drop")]
             pool = [k for k in pool if suits(k, before, after, crossing, burst) and (ramp or k != "speed_ramp") and not (leaping and k in TIME)]
             if not pool:
@@ -753,7 +789,7 @@ def plan(film):
             if odd := [v for v in (view if isinstance(view, list) else [view]) if v in ("close", "eyes")]:
                 found.append(f"velocity in {clip.get('name', n)}: in the view {odd[0]} little moves across the picture, so the leaps hardly show")
             hits = inside([m["at"] for m in sorted(marks, key=lambda m: -m.get("strength", .6)) if m.get("kind", "hit") in ("hit", "drop")])
-            busy = inside([e["at"] for e in out if set(e["tracks"]) - {"speed"} or e["technique"] in ("slide", "fore_wipe", "mask_reveal")])
+            busy = inside([e["at"] for e in out if set(e["tracks"]) - {"speed"} or e["technique"] in ("slide", "fore_wipe", "mask_reveal", "dissolve", "wipe")])
             out.append(velocity(clip, begin, count, fps, size, inside(film.get("beats", ())), hits, busy, (n > 0, n < len(film["clips"]) - 1), f"{film.get('seed', 0)}|{clip.get('name', n)}", style=film.get("style")))
         begin += count
     flashes = [e["at"] for e in out if e["technique"] == "flash_cut"]

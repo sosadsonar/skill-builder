@@ -1,6 +1,6 @@
 ---
 name: skill-builder
-description: Plan, edit and QA highlight montages with proof-backed checklists, seeded keyframes for transitions, hits, speed ramps and parallax (a GIF for each), and session-scoped harness tooling. Use for montage workflows, post-production animation, tool selection, or harness re-audits. Includes a UE5 production profile and MOBA overrides.
+description: Plan, edit and QA highlight montages with proof-backed checklists, seeded keyframes for transitions, hits, speed ramps and parallax, camera moves as formulas (a GIF for each), and session-scoped harness tooling. Use for montage workflows, post-production animation, tool selection, or harness re-audits. Includes a UE5 production profile and MOBA overrides.
 ---
 
 # Highlight Montage
@@ -11,6 +11,7 @@ Resolve `RULEBOOK_ROOT` from the environment or this directory. Load only the se
 - For QA, look up the selected IDs, owner gates and relevant thresholds in [rulebook.json](rulebook.json). For other engines or DCCs, use the project policy and applicable general criteria.
 - For production details, search [the UE5 rulebook](HIGHLIGHT_MONTAGE_RULEBOOK.md) by ID. Use §§2.1–2.6 for the core layers, §§2.7–2.10 for camera, editing and readiness, §§2.11–2.13 for animation, color and hardware. Consult Part 1 for source checks, Part 3 for conflicts and Part 4 for gate mapping.
 - For transitions, shakes, speed ramps, parallax or any other post-production move, read [keyframes/README.md](keyframes/README.md). Look at `keyframes/sheet/<technique>.jpg` (or the GIF) before choosing. Give every clip its camera angle (`view`: top, side, close, eyes): `scripts/keyframes.py suits <view> [<next view>]` lists the moves and combos that fit, and `plan` refuses the others. Do not pass `force` unless the user asked for that move. Generate with `scripts/keyframes.py` from marks the user or the match gives, a style and a seed; do not invent fixed numbers. Render or check with `scripts/keyframe_render.py`.
+- For how a virtual camera moves through a shot (orbit, crane, dolly zoom, tripod, swoop ...), read [camera-movements/README.md](camera-movements/README.md) and look at `camera-movements/sheet/<move>.jpg`. Ask `scripts/camera_moves.py suits <view> --long <seconds>` first, then `make`. Choose the angle before the move, and take the moment of a hit and the way of the subject from the match data.
 - For montages of MOBA replays, apply `profile_overrides.moba_highlight` in [rulebook.json](rulebook.json) (§2.9.4). A raw export for an editor gets none of these effects: constant speed, no added blur, shake or bars.
 
 ## Harness Tool Discovery & Acquisition Contract

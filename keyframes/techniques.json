@@ -101,6 +101,15 @@
       "variants": {"rock": "mép gồ ghề", "post": "mép thẳng, hẹp hơn"},
       "params": {"long": [0.34, 0.62, "s", "pace"], "wide": [1.12, 1.40, "w", "free"], "soft": [0.02, 0.07, "w", "free"]}
     },
+    "dissolve": {"suits": {"cuts": {"top-top": 1, "top-side": 1, "top-close": 1, "top-eyes": 1, "side-top": 1, "side-side": 1, "side-close": 1, "side-eyes": 1, "close-top": 1, "close-side": 1, "close-close": 1, "close-eyes": 1, "eyes-top": 1, "eyes-side": 1, "eyes-close": 1, "eyes-eyes": 1}}, "auto": false, "kind": "transition", "for": ["cut"], "vi": "Hòa hai cảnh (dissolve)", "use": "Thời gian trôi êm, hồi tưởng, nối cảnh lặng. Đi được giữa mọi góc máy.", "avoid": "Giữa giao tranh: hai hình chồng nhau làm mất cú đánh.",
+      "variants": {"even": "mờ đều", "glow": "chỗ sáng hiện trước"},
+      "params": {"long": [0.35, 1.0, "s", "pace"], "deep": [0.4, 0.9, "share", "free"]}},
+    "dip": {"suits": {"cuts": {"top-top": 1, "top-side": 1, "top-close": 1, "top-eyes": 1, "side-top": 1, "side-side": 1, "side-close": 1, "side-eyes": 1, "close-top": 1, "close-side": 1, "close-close": 1, "close-eyes": 1, "eyes-top": 1, "eyes-side": 1, "eyes-close": 1, "eyes-eyes": 1}}, "auto": false, "kind": "transition", "for": ["cut"], "vi": "Tối dần rồi sáng lại (fade)", "use": "Hết một pha, sang pha khác hẳn; sau cú chết của mình.", "avoid": "Nhiều hơn vài lần mỗi phim: phim bị chia vụn.",
+      "variants": {"black": "qua màu đen", "white": "qua màu trắng"},
+      "params": {"up": [0.2, 0.45, "s", "pace"], "hold": [0.05, 0.3, "s", "pace"], "down": [0.25, 0.6, "s", "pace"]}},
+    "wipe": {"suits": {"cuts": {"top-top": 1, "top-side": 1, "top-close": 1, "top-eyes": 1, "side-top": 1, "side-side": 1, "side-close": 1, "side-eyes": 1, "close-top": 1, "close-side": 1, "close-close": 1, "close-eyes": 1, "eyes-top": 1, "eyes-side": 1, "eyes-close": 1, "eyes-eyes": 1}}, "auto": false, "kind": "transition", "for": ["cut", "drop"], "vi": "Gạt ngang (wipe)", "use": "Hai nơi cùng lúc, giọng vui, bản tin.", "avoid": "Cảnh cần thật: người xem thấy rõ bàn tay người dựng.",
+      "variants": {"line": "một đường thẳng quét qua", "clock": "quét như kim đồng hồ"},
+      "params": {"long": [0.3, 0.8, "s", "pace"], "soft": [0.002, 0.04, "w", "free"]}},
     "hit_shake": {
       "suits": {"at": {"top": 1, "side": 0.8, "close": 0.3, "eyes": 0.6}, "most": {"close": 0.4, "eyes": 0.5}},
       "kind": "effect", "for": ["hit", "drop"], "vi": "Rung khi trúng đòn, tắt dần",
@@ -122,6 +131,12 @@
       "variants": {"hold": "đứng rồi chạy tiếp", "catch": "đứng rồi đuổi kịp thời gian đã mất"},
       "params": {"still": [0.035, 0.100, "s", "strength"], "rush": [1.8, 2.8, "x", "free"], "deep": [0.010, 0.035, "scale", "strength"]}
     },
+    "freeze": {"suits": {"at": {"top": 1, "side": 1, "close": 1, "eyes": 0.5}}, "auto": false, "kind": "time", "for": ["hit", "drop"], "vi": "Đứng hình (freeze frame)", "use": "Giới thiệu tướng, đặt chữ lên hình, chốt cú hạ cuối.", "avoid": "Giữa pha đang chạy theo nhạc.",
+      "variants": {"push": "đứng và phóng nhẹ", "still": "đứng hẳn"},
+      "params": {"still": [0.4, 1.4, "s", "strength"], "deep": [0.03, 0.09, "scale", "strength"]}},
+    "rewind": {"suits": {"at": {"top": 1, "side": 1, "close": 0.5, "eyes": 0.5}}, "auto": false, "kind": "time", "for": ["hit", "drop"], "vi": "Tua ngược rồi xem lại (rewind)", "use": "Cú hạ nhanh quá, người xem cần nhìn lại.", "avoid": "Hơn một lần mỗi phim; cú đánh nằm sát đầu cảnh.",
+      "variants": {"again": "lùi rồi chạy lại", "slow": "lùi rồi xem lại thật chậm"},
+      "params": {"wait": [0.1, 0.3, "s", "pace"], "back": [0.45, 1.0, "s", "strength"], "fast": [2.0, 3.5, "x", "free"]}},
     "speed_ramp": {
       "suits": {"at": {"top": 1, "side": 1, "close": 0, "eyes": 0}},
       "kind": "time", "for": ["hit", "drop"], "vi": "Đổi tốc độ quanh cú đánh",

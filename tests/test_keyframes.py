@@ -25,15 +25,14 @@ class KeyframesTest(unittest.TestCase):
         for name, variant in CASES:
             with self.subTest(name=name, variant=variant):
                 self.assertEqual(some(name, variant, 1), some(name, variant, 1))
-                a, b = (kf.make(name, seed=s, variant=variant, room=(1, 1))["tracks"] for s in "xy")
-                self.assertNotEqual(a, b)
+                self.assertGreater(len({json.dumps(kf.make(name, seed=s, variant=variant, room=(3, 3))["tracks"]) for s in "wxyz"}), 1)     # whole frames: two may agree
 
     def test_drawn_values_stay_in_their_range(self):
         for name, variant in CASES:
             for n in range(12):
                 for key, got in some(name, variant, n)["params"].items():
                     low, high, *_ = kf.catalog()[name]["params"][key]
-                    self.assertTrue(low - 1e-9 <= got <= high + 1e-9 or key in ("before", "after", "long", "in", "hold", "out", "up", "down", "still") and got < low, (name, key, got))
+                    self.assertTrue(low - 1e-9 <= got <= high + 1e-9 or key in ("before", "after", "long", "in", "hold", "out", "up", "down", "still", "wait", "back") and got < low, (name, key, got))
 
     def test_keys_in_order_and_at_rest_at_the_ends(self):
         for name, variant in CASES:
@@ -260,7 +259,7 @@ class KeyframesTest(unittest.TestCase):
             self.assertEqual(json.loads(out.read_text())["ease"], [.3, 0, .2, 1])
         self.assertNotEqual(run("make", "no_such_thing").returncode, 0)
         self.assertNotEqual(run("make", "drift", "--ease", "in").returncode, 0)
-        self.assertEqual(json.loads(run("eases", "--json").stdout)["never_back"], ["hit_stop", "speed_ramp"])
+        self.assertEqual(json.loads(run("eases", "--json").stdout)["never_back"], ["freeze", "hit_stop", "rewind", "speed_ramp"])
         self.assertIn("smooth_shake", json.loads(run("suits", "top", "--json").stdout)["cut"])
         self.assertIn("techniques", json.loads(run("list", "--json").stdout))
 

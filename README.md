@@ -11,6 +11,7 @@ Bộ tài liệu vận hành cho **Highlight Montage cinematic + gameplay hybrid
 | [schemas/shot_state.schema.json](schemas/shot_state.schema.json) và [state/_example/shot_01.json](state/_example/shot_01.json) | Định dạng và dữ liệu mẫu cho state của shot/montage. |
 | [schemas/harness_lock.schema.json](schemas/harness_lock.schema.json) | Cấu trúc lựa chọn công cụ và phạm vi checklist theo phiên. |
 | [scripts/reset_state.py](scripts/reset_state.py) | Khởi tạo, reset có archive và đồng bộ bản Markdown. Dùng Python 3.9+ trên Linux/POSIX, chỉ cần thư viện chuẩn. |
+| [camera-movements/README.md](camera-movements/README.md) và [scripts/camera_moves.py](scripts/camera_moves.py) | 21 chuyển động máy quay viết thành công thức, có GIF, hợp góc nào, cần bao lâu. |
 | [keyframes/README.md](keyframes/README.md), [scripts/keyframes.py](scripts/keyframes.py) và [scripts/keyframe_render.py](scripts/keyframe_render.py) | Sinh keyframe cho chuyển cảnh và cú đánh theo mốc, phong cách và seed. Có GIF mẫu cho từng kỹ thuật và bảng phần dư đã đo. |
 | [scripts/bootstrap.py](scripts/bootstrap.py) và [tests/test_checklist.py](tests/test_checklist.py) | Kiểm tra gói, chạy thử checklist trong thư mục tạm và hỗ trợ cài bản sao cục bộ. |
 
