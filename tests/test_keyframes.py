@@ -127,6 +127,34 @@ class KeyframesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             kf.plan(film)
 
+    def test_velocity_leaps_on_the_beat_and_loses_no_time(self):
+        clips = [{"name": "a", "long": 2.4, "view": "top", "velocity": {}}, {"name": "b", "long": 1.3, "view": "side", "velocity": {"slow": .2}}, {"name": "c", "long": 1, "view": "side"}]
+        film = {"fps": 30, "size": [1920, 1080], "seed": "v", "clips": clips, "marks": [{"at": 1.13, "kind": "hit", "strength": .9}, {"at": 2.4, "kind": "cut"}, {"at": 3.1, "kind": "hit", "strength": .9, "use": "speed_ramp"}, {"at": 3.7, "kind": "cut"}]}
+        for beats in ([], [.31, .77, 1.23, 1.69, 2.15, 2.61, 3.07, 3.53]):
+            edit = kf.plan({**film, "beats": beats})
+            self.assertEqual(edit, kf.plan({**film, "beats": beats}))
+            self.assertNotIn("speed_ramp", [e["technique"] for e in edit["effects"]])
+            self.assertTrue(any("gives way" in n for n in edit["notes"]))
+            rows = [e for e in edit["effects"] if e["technique"] == "velocity"]
+            self.assertEqual([e["at"] for e in rows], [0, 2.4])
+            self.assertIn(1.1333, rows[0]["beats"])                          # a hit is a beat, and comes before one of the song that is too near
+            for e, clip in zip(rows, clips):
+                speed = [kf.at(e, "speed", f + .5) for f in range(round(clip["long"] * 30))]
+                shown = [sum(speed[:f]) for f in range(len(speed) + 1)]
+                for beat in (*e["beats"], e["at"] + clip["long"]):           # there the film is where it would be without velocity
+                    f = round((beat - e["at"]) * 30)
+                    self.assertAlmostEqual(shown[f], f, 3)
+                self.assertAlmostEqual(min(speed), e["params"]["slow"], 2)
+                self.assertGreater(max(speed), 1.6)
+                for beat in e["beats"]:
+                    f = min(round((beat - e["at"]) * 30), len(speed) - 1)
+                    self.assertGreater(speed[f], 3 * e["params"]["slow"])
+        still = kf.plan({**film, "clips": [{**clips[0], "velocity": {"zoom": 0, "shake": 0}}]})["effects"][-1]
+        self.assertEqual((set(still["tracks"]), still["margin"]), ({"speed", "blur"}, 0))
+        for wrong in ({"slow": 3}, {"quick": 1}):
+            with self.assertRaises(ValueError):
+                kf.plan({**film, "clips": [{**clips[0], "velocity": wrong}]})
+
     def test_moves_keep_to_the_cameras_they_suit(self):
         film = lambda a, b, **mark: {"seed": "v", "clips": [{"long": 2, "view": a}, {"long": 2, "view": b}], "marks": [{"at": 2, "kind": "cut", "strength": 1, **mark}]}
         made = lambda *a, **k: [e["technique"] for e in kf.plan(film(*a, **k))["effects"]]
@@ -164,7 +192,7 @@ class KeyframesTest(unittest.TestCase):
         self.assertFalse(chosen(120, .4))                                   # no time to be seen
         asked = chosen(30, .9, use="speed_ramp")                            # who asks for it gets it, and is told
         self.assertEqual(len(asked), 40)
-        self.assertTrue(all(any("every picture stands" in note for note in e["notes"]) for e in asked))
+        self.assertTrue(all(any("are made from one" in note for note in e["notes"]) for e in asked))
 
     def test_combos_are_made_of_moves_that_suit(self):
         known = json.loads(kf.CATALOG.read_text(encoding="utf-8"))

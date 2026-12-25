@@ -37,6 +37,13 @@
     "burst_change": {"vi": "Đổi góc máy sau một chiêu lóe", "views": ["top", "side", "close", "eyes"], "cut": ["flash_cut.white"], "hit": ["hit_kick.split"], "strong": ["hit_shake.kick"], "calm": ["drift.hand"], "use": "Chiêu phủ kín khung đúng chỗ cắt; mốc phải ghi \"burst\": true."},
     "theme_turn": {"vi": "Map đổi theme hay trở về gốc", "views": ["top"], "cut": ["mask_reveal.spread"], "hit": ["hit_kick.punch"], "strong": ["hit_shake.tilt"], "calm": ["drift.float"], "use": "Cùng cảnh, hai bản màu; loang từ chỗ tướng ra chiêu hoặc gục."}
   },
+  "velocity": {
+    "vi": "Velocity: cả clip chạy chậm, vọt nhanh đúng nhịp",
+    "note": "Not an effect of one mark but of a whole clip. slow: speed between two leaps; wide: how long a leap is; soft: 0 hard steps .. 1 round all the way; zoom and shake: in the leap only; blur: share of the way between two pictures that is smeared; every: seconds from leap to leap when the film has no beats. How fast a leap is follows from the rest. Measured in a tutorial's example of a MOBA (6.4 s): a leap every .4 to .55 s, about .3 s long, the picture moves 10 to 15 times as much in it as between.",
+    "use": "Pha nhiều đòn liên tiếp, nhạc có nhịp bass đều.", "avoid": "Cận cảnh; cảnh lặng; mọi cảnh của phim cùng lúc.",
+    "params": {"slow": [0.14, 0.30, "x", "-strength"], "wide": [0.26, 0.36, "s", "pace"], "soft": [0.80, 1.00, "share", "free"], "zoom": [0.02, 0.07, "scale", "strength"], "shake": [0.001, 0.005, "w", "strength"], "blur": [0.5, 0.9, "share", "strength"], "every": [0.42, 0.55, "s", "free"]},
+    "limits": {"slow": [0.05, 1], "wide": [0.1, 0.8], "soft": [0, 1], "zoom": [0, 0.3], "shake": [0, 0.03], "blur": [0, 1], "every": [0.25, 3]}
+  },
   "techniques": {
     "punch_cut": {
       "suits": {"cuts": {"top-top": 0.6, "side-side": 1, "side-close": 1, "close-close": 0.3}},

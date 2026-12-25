@@ -160,6 +160,20 @@ Cùng clip, cùng mốc, bốn phong cách: [gif/styles.gif](gif/styles.gif), [s
 
 Bảng tính cho các cảnh cùng góc máy; đổi góc thì theo bảng góc máy ở trên. Mốc để trống là cắt trơn hoặc không thêm hiệu ứng, để những chỗ còn lại nổi lên. Mốc có `strength` từ 0,9 không bao giờ bị bỏ trống. Tỉ lệ là trung bình trên nhiều seed, từng phim có thể lệch.
 
+## Velocity: cả clip chạy chậm, vọt theo nhịp
+
+Đây là kiểu của video ngắn: clip chạy rất chậm, tới mỗi nhịp thì vọt nhanh khoảng 0,3 giây, kèm phóng vào, rung nhẹ và nhòe chuyển động. Nó thuộc về một clip chứ không thuộc về một mốc, nên không nằm trong bảng kỹ thuật ở trên. `speed_ramp` thì ngược lại: đang chạy thường, chậm một lần ở cú đánh.
+
+```json
+{"clips": [{"name": "duel", "src": "duel", "fps": 60, "long": 2.6, "view": "top", "velocity": {"slow": 0.2, "zoom": 0.05}}], "beats": [0.4, 0.86, 1.32]}
+```
+
+- `"velocity": {}` là đủ, giá trị nào không ghi thì rút theo seed trong khoảng ở `techniques.json`, mục `velocity`: `slow`, `wide`, `soft`, `zoom`, `shake`, `blur`, `every`, và `strength`.
+- `beats` là giây trên phim. Không có thì các lần vọt cách đều nhau `every` giây.
+- Giữa hai lần vọt, clip đi được đúng bằng lúc chạy đều, nên độ dài, chỗ cắt, cú đánh và âm thanh giữ nguyên chỗ.
+- Trong clip có `velocity`, `hit_stop` và `speed_ramp` tự nhường.
+- Hợp với cảnh từ trên cao. Cận cảnh thì có cảnh báo: gần như không có gì đi qua khung để thấy tốc độ.
+
 ## Phần dư quanh khung
 
 Khi khung rung, trượt hoặc xoay, hình phải lớn hơn khung một chút, nếu không sẽ hở mép đen. Bảng dưới đo bằng 60 seed cho mỗi ô. Số đầu là mức giữa khi lực nhẹ (0,2), số cuối là mức mà 95% trường hợp không vượt khi lực mạnh (0,9), "giữa" là lực 0,5.
@@ -188,9 +202,11 @@ Mỗi hiệu ứng do `make` sinh ra có sẵn `margin` của riêng nó. `keyfr
 
 ## Slow-motion cần đủ hình
 
-fps nguồn ≥ fps giao / tốc độ chậm nhất. Phim 30 fps chậm 0,3 lần cần nguồn 100 fps; nguồn 30 fps thì mỗi hình đứng lại 3–4 frame. Chỉ cần render dày ở vài giây quanh cú đánh.
+fps nguồn ≥ fps giao / tốc độ chậm nhất. Phim 30 fps chậm 0,3 lần cần nguồn 100 fps. Thiếu hình thì `keyframe_render.py` tự tạo hình ở giữa bằng optical flow; ghi `"between": false` trong phim để tắt. Chỉ cần render dày ở vài giây quanh cú đánh.
 
-Khi không ai chỉ định, `plan` chỉ tự chọn `speed_ramp` nếu clip có ít nhất gấp đôi số hình của phim (`"fps"` của clip) và mốc kế tiếp cách từ 0,6 giây. Ghi `"use": "speed_ramp"` thì vẫn được dùng, kèm cảnh báo mỗi hình đứng lại bao nhiêu frame.
+So với hình thật của nguồn 120 fps (27 hình 1920 × 1080, dùng nguồn rút còn 30 fps): hình tạo thêm đạt 27,8 dB, thấp nhất 19,5; lấy hình gần nhất đạt 21,8; trộn mờ hai hình đạt 23,8. Vật đi nhanh vẫn mềm, nên nguồn dày hơn vẫn đẹp hơn.
+
+Khi không ai chỉ định, `plan` chỉ tự chọn `speed_ramp` nếu clip có ít nhất gấp đôi số hình của phim (`"fps"` của clip) và mốc kế tiếp cách từ 0,6 giây. Ghi `"use": "speed_ramp"` thì vẫn được dùng, kèm cảnh báo từ một hình phải tạo ra bao nhiêu frame.
 
 ## Đưa sang phần mềm khác
 

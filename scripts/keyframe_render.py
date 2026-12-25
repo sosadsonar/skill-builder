@@ -11,6 +11,9 @@ edit.json is what "keyframes.py plan" writes, with "clips" one after the other:
     "anchor": [film second, clip second]      what must be seen when: keeps a hit on its mark although the speed changes before it
     "look": {"tint": [1, 1, 1], "sat": 1, "gain": 1}       another colouring (blue, green, red)
     "layers": [{"src": ..., "depth": .6, "over": .3}]      pictures with transparency in front of it, for parallax; "depth": .25 is the clip's own
+Where a clip runs slower or faster than it was filmed, the pictures in between are made from the movement in the two next to them, so slow motion does
+not stand still between them; "between": false in edit.json leaves that out. Things that cross more than a tenth of the frame from one picture to the next
+stay soft: a source with more pictures a second is better.
 "margin" says what happens when a move needs more picture than there is: "zoom" (enlarge the whole clip as much as needed, the default),
 "mirror", or "none" (black; for testing).
 """
@@ -49,6 +52,37 @@ class Pictures:
     def number(self, n):
         picture = cv2.imread(str(self.files[min(max(n, 0), len(self.files) - 1)]), cv2.IMREAD_UNCHANGED)
         return picture.astype(np.float32) / (65535 if picture.dtype == np.uint16 else 255)
+
+    @functools.lru_cache(maxsize=6)
+    def flows(self, n):
+        """Where everything goes from picture n to the next, and back."""
+        pair = [self.number(n + k)[..., :3] for k in (0, 1)]
+        h, w = pair[0].shape[:2]
+        share = min(1.0, 960 / max(w, h))
+        grey = [cv2.cvtColor((cv2.resize(p, (round(w * share), round(h * share)), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8), cv2.COLOR_BGR2GRAY) for p in pair]
+        find = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+        return [cv2.resize(find.calc(a, b, None), (w, h)) / share for a, b in (grey, grey[::-1])]
+
+    def between(self, place):
+        """The picture at a place that need not be a whole number, made from the movement between its neighbours."""
+        place = min(max(float(place), 0.0), len(self.files) - 1)
+        n, t = int(place), place - int(place)
+        if t < .06 or t > .94:                           # nobody can see so little, and a real picture is sharper
+            return self.number(round(place))
+        a, b, (there, back) = self.number(n), self.number(n + 1), self.flows(n)
+        h, w = a.shape[:2]
+        x, y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+        from_a, from_b = t * t * back - (1 - t) * t * there, (1 - t) ** 2 * there - t * (1 - t) * back
+        a_, b_ = (cv2.remap(p, x + v[..., 0], y + v[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for p, v in ((a, from_a), (b, from_b)))
+        lost = cv2.blur(np.abs(a_ - b_)[..., :3].max(2), (9, 9))[..., None]      # both ways lead to different pictures: the movement was not understood
+        trust = np.clip(1 - (lost - .06) / .18, 0, 1)
+        return ((a_ * (1 - t) + b_ * t) * trust + (a * (1 - t) + b * t) * (1 - trust)).astype(np.float32)
+
+    def swept(self, second, step, shutter):
+        """The picture of a second in a clip that does not run at its own speed: smeared along the way it goes while the shutter is open."""
+        place, way = second * self.fps + 1e-6, step * self.fps * shutter
+        many = min(max(math.ceil(way * 3), 1), 6)
+        return np.mean([self.between(place + way * k / many) for k in range(many)], 0) if many > 1 else self.between(place)
 
     def at(self, second, step):
         """The picture of a second; when the clip runs fast, the mean of those that are passed over."""
@@ -173,7 +207,12 @@ class Film:
         index = min(max(n - first, 0), len(seconds) - 2)
         look, out = self.clips[k].get("look"), []
         for source, depth, over in self.sources[k]:
-            picture = source.at(seconds[index], seconds[index + 1] - seconds[index])
+            step = seconds[index + 1] - seconds[index]
+            if self.film.get("between", True) and abs(step * self.fps - 1) > .02:
+                blur = next((at(e, "blur", n - e["frame"]) for e in self.touching(k) if "blur" in e["tracks"]), SHUTTER)
+                picture = source.swept(seconds[index], step, blur if step * self.fps > 1 else 0)
+            else:
+                picture = source.at(seconds[index], step)
             if look:
                 grey = picture[..., :3] @ np.array([.114, .587, .299], np.float32)
                 coloured = (grey[..., None] + (picture[..., :3] - grey[..., None]) * look.get("sat", 1)) * np.array(look.get("tint", (1, 1, 1)), np.float32) * look.get("gain", 1)

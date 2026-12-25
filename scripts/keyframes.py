@@ -21,6 +21,11 @@ stays plain, unless an effect fills the picture there ("burst": true on the mark
 a cut it runs through both shots: its first half carries the old picture away, its second half brings the new one in. Without it every technique
 keeps the curves it was made with. drift takes none; hit_stop and speed_ramp none that goes back, or the film would run backwards.
 
+"velocity" on a clip ({} or values of its own, see "velocity" in techniques.json) is the velocity edit of short videos: the whole clip runs slowly and leaps
+forward for a moment on every beat, with a zoom, a shake and blur in the leap. Beats: "beats": [seconds of the film] of the whole film, the hits of the
+clip, its cuts; without beats of a song one every "every" seconds. From one beat to the next exactly as much is shown as at normal speed, so hits, cuts
+and sound stay where they are. hit_stop and speed_ramp give way inside such a clip.
+
 How a value is found: the range in keyframes/techniques.json, then the strength of the hit, the room to the neighbouring marks, and last a small
 draw from the seed. What belongs together is drawn together. The speed of a zoom is the same on both sides of a cut.
 Result: {"tracks": {"a.scale": [[frame, value, [x1, y1, x2, y2]], ...]}} with frame 0 at the mark; the four numbers are the cubic Bezier
@@ -28,6 +33,7 @@ that leads to that key, as in CSS, After Effects, Blender and Unreal. a is the p
 width, y of the height. "margin" is how much bigger than the frame the picture has to be so that no edge shows. Only Python is needed.
 """
 import argparse
+import bisect
 import csv
 import json
 import math
@@ -71,6 +77,7 @@ def elastic(x):
 
 
 EASES = {"linear": LINE, "in": (.32, 0, .67, 0), "out": (.33, 1, .68, 1), "in_out": (.65, 0, .35, 1), "overshoot": (.34, 1.56, .64, 1), "bounce": bounce, "elastic": elastic}
+MOST_SPEED = 4.5                          # of a leap: faster than that a picture is only a smear
 GOES_BACK, TIME, NO_EASE = {"overshoot", "bounce", "elastic"}, {"hit_stop", "speed_ramp"}, {"drift"}
 
 
@@ -95,7 +102,7 @@ def takes(name, ease):
 
 def value(keys, frame):
     """A track at any frame, also between two; before the first and after the last key it stands still. Two keys on one frame are a jump."""
-    k = sum(1 for key in keys if key[0] <= frame) - 1
+    k = bisect.bisect_right(keys, frame, key=lambda key: key[0]) - 1
     if k < 0:
         return keys[0][1]
     if k == len(keys) - 1:
@@ -325,6 +332,82 @@ def speed_ramp(d, c):
     return {"speed": rows}
 
 
+# --- velocity: a whole clip in slow motion that leaps on the beat
+def velocities():
+    return json.loads(CATALOG.read_text(encoding="utf-8"))["velocity"]
+
+
+def beats_in(first, count, fps, beats, hits, every, wide, edges):
+    """The frames of a clip on which it leaps, its own first frame being 0. edges: whether its first and its last frame are cuts. Hits come before
+    beats, and two are never so close that their leaps would touch; a long stretch without any is divided, but only when no beats were given."""
+    near = lambda rows: sorted({n for n in (round(b * fps) - first for b in rows) if 0 <= n <= count})
+    least, out = max(3, math.ceil(wide * fps * 1.15)), [n for n, cut in ((0, edges[0]), (count, edges[1])) if cut]
+    for n in (*near(hits), *near(beats)):
+        if all(abs(n - other) >= least for other in out) and least / 2 <= n <= count - least / 2:
+            out.append(n)
+    out.sort()
+    if not beats:
+        rows, more = [0, *out, count], []
+        for a, b in zip(rows, rows[1:]):
+            parts = min(round((b - a) / (every * fps)), (b - a) // least)
+            more += [a + round((b - a) * k / parts) for k in range(1, parts)]
+        out = sorted({*out, *more})
+    return out
+
+
+def leaps(knots, count, fps, slow, wide, soft):
+    """(speed of every frame, height 0..1 of the leap at any moment). The speed is slow, and higher around every knot; its mean from knot to knot is 1."""
+    half = max(1.0, wide * fps / 2)
+    height = lambda f: max((bezier(BOTH, min(1.0, (1 - abs(f - k) / half) / max(soft, .05))) for k in knots if abs(f - k) < half), default=0.0)
+    share = [sum(height(f + (s + .5) / 8) for s in range(8)) / 8 for f in range(count)]
+    rows = sorted({0, *knots, count})
+    middle = lambda a, b: a + round((b - a) / 2)
+    area = {k: (sum(share[middle(a, k):k]), sum(share[k:middle(k, b)])) for a, k, b in zip([0, *rows], rows, [*rows[1:], count])}
+    speed = [1.0] * count
+    for a, b in zip(rows, rows[1:]):                     # the leaps on both sides are as high as it takes to make good what the slow part loses
+        have = area[a][1] + area[b][0]
+        if not have:
+            continue
+        top = min(MOST_SPEED, max(1.0, (b - a - slow * (b - a - have)) / have))
+        calm = (b - a - top * have) / (b - a - have)
+        for f in range(a, b):
+            speed[f] = calm + (top - calm) * share[f]
+    return speed, height
+
+
+def velocity(clip, begin, count, fps, size, beats, hits, busy, edges, seed, strength=.6, style=None):
+    """One effect over a whole clip. begin: its first frame in the film; hits, busy: seconds of the film with a hit, and with another effect that moves the picture."""
+    spec, wishes = velocities(), dict(clip["velocity"] if isinstance(clip["velocity"], dict) else {})
+    strength = min(max(wishes.pop("strength", strength), 0), 1)
+    for name, v in wishes.items():
+        if name in spec["params"] and not (isinstance(v, (int, float)) and spec["limits"][name][0] <= v <= spec["limits"][name][1]):
+            raise ValueError(f"velocity: {name} goes from {spec['limits'][name][0]} to {spec['limits'][name][1]}")
+    draw = Draw(spec, f"{seed}|velocity", strength, (None, None), fps, wishes, manners(style).get("pace"))
+    got = {name: draw(name) for name in spec["params"]}
+    knots = beats_in(begin, count, fps, beats, hits, got["every"], got["wide"], edges)
+    speed, height = leaps(knots, count, fps, got["slow"], got["wide"], got["soft"])
+    tracks = {"speed": [key for f, v in enumerate(speed) for key in ([f, v, LINE], [f + 1, v, LINE])] + [[count, 1, LINE]], "blur": [[0, got["blur"], LINE]]}
+    if got["shake"] or got["zoom"]:
+        still, r, tall = [round(b * fps) - begin for b in busy], random.Random(f"{seed}|velocity|way"), size[0] / size[1]
+        moved = [k for k in knots if all(abs(k - other) > 2 for other in still)]      # a cut or a hit that has an effect of its own keeps it to itself
+        ways = {k: (r.uniform(0, 2 * math.pi), r.choice((-1, 1))) for k in knots}
+        half, rows = got["wide"] * fps / 2, {name: [] for name in ("scale", "x", "y", "rot")}
+        for f in range(count + 1):
+            k = min(moved, key=lambda k: abs(k - f), default=None)
+            much = height(f) if k is not None and abs(f - k) < half else 0.0
+            way, turn = ways[k] if k is not None else (0, 1)
+            swing = math.sin(2 * math.pi * (f - (k or 0)) / max(3.0, half)) if much else 0.0
+            for name, v in (("scale", 1 + got["zoom"] * much), ("x", got["shake"] * much * swing * math.cos(way)), ("y", got["shake"] * tall * much * swing * math.sin(way)),
+                            ("rot", got["shake"] * 60 * much * swing * turn)):
+                rows[name].append([f, v, LINE])
+        tracks.update({name: keys for name, keys in rows.items() if any(abs(v - REST[name]) > 1e-6 for _, v, _ in keys)})
+    effect = {"at": round(begin / fps, 4), "mark": "clip", "technique": "velocity", "kind": "time", "variant": "beat", "seed": f"{seed}|velocity", "strength": strength, "fps": fps, "size": list(size),
+              "direction": 0.0, "focus": [.5, .5], "params": {k: round(v, 5) for k, v in got.items()}, "edge": "margin", "beats": [round((begin + k) / fps, 4) for k in knots],
+              "fastest": round(max(speed), 2), "slowest": round(min(speed), 3), "tracks": {k: [[f, round(v, 6), list(curve)] for f, v, curve in keys] for k, keys in tracks.items()}, "span": [0, count], "notes": []}
+    effect["margin"] = round(margin(effect), 4)
+    return effect
+
+
 def drift(d, c):
     long = max(2, round((c["room"][1] or 3.0) * c["fps"]))
     far, turn, beat, tall = d("far"), d("turn"), d("beat"), c["size"][0] / c["size"][1]
@@ -422,7 +505,7 @@ def eased(name, tracks, d, c, ease):
 
 for _k in ("x", "y", "z"):
     REST.setdefault(_k, 0.0)
-REST.update({"mask": 0.0, "plate": -1.0})
+REST.update({"mask": 0.0, "plate": -1.0, "blur": .5})
 MAKERS = {f.__name__: f for f in (punch_cut, slide, whip, roll_cut, smooth_shake, flash_cut, mask_reveal, fore_wipe, hit_shake, hit_kick, hit_stop, speed_ramp, drift, parallax)}
 MIRROR = {"whip", "roll_cut", "smooth_shake"}      # the blur hides a mirrored edge; no margin could be big enough
 
@@ -514,7 +597,7 @@ def problems(effect):
         effect["film_and_source_s"] = [round(v, 3) for v in source_seconds(effect)]
         have = effect.get("source_fps") or effect["fps"]
         if have < effect["wants_fps"]:
-            out.append(f"smooth only from a source of about {effect['wants_fps']} pictures a second; at {have:g} every picture stands {effect['fps'] / have / slow:.1f} frames")
+            out.append(f"sharp in slow motion only from a source of about {effect['wants_fps']} pictures a second; at {have:g} {effect['fps'] / have / slow:.1f} frames are made from one, and what moves fast is soft in them")
     deep = max([v for k in tracks if k.endswith("scale") for _, v, _ in tracks[k]] or [1])
     if deep > 1.35:
         out.append(f"enlarges {deep:.2f} times: look at the sharpest frame, or render the shot bigger")
@@ -581,6 +664,16 @@ def filmed(film, second):
     return None
 
 
+def running_at(film, second):
+    """The clip on the screen at a moment; {} when there are none."""
+    whole = 0.0
+    for clip in film.get("clips", ()):
+        whole += clip.get("long", 0)
+        if second < whole - .001:
+            return clip
+    return {}
+
+
 def ramps_well(source, fps, after):
     """Is slow motion worth choosing without being asked: enough pictures in the shot, and time to be seen?"""
     return (source is None or source >= RAMP_SOURCE * fps) and (after is None or after >= RAMP_ROOM)
@@ -599,6 +692,7 @@ def plan(film):
         name, before, after, combo = mark.get("use"), *around(rows, mark["at"])
         source, after_it = filmed(film, mark["at"]), marks[n + 1]["at"] - mark["at"] if n + 1 < len(marks) else None
         ramp = bool(mark.get("force")) or ramps_well(source, fps, after_it)
+        leaping = running_at(film, mark["at"]).get("velocity") is not None and kind != "cut"
         crossing, burst = kind == "cut" or bool(mark.get("cut")), bool(mark.get("burst"))      # a transition needs two shots that meet; only the flash does without
         if not name and combo:                           # the combo of the shot that begins or goes on here
             strong = kind != "calm" and mark.get("strength", .6) >= .8 and not (kind == "cut")
@@ -611,6 +705,12 @@ def plan(film):
         if name == "none" or not name and mark.get("strength", .6) < .9 and random.Random(f"{seed}|plain").random() < plain.get(kind, 0):
             continue                                     # a plain cut: what stands out needs something to stand out from
         names = name if isinstance(name, list) else [name] if name else []
+        if leaping and any(one.split(".")[0] in TIME for one in names):
+            if mark.get("use"):
+                found.append(f"{mark['at']} s: {mark['use']} gives way to the velocity of its clip")
+            names = [one for one in names if one.split(".")[0] not in TIME]
+            if not names:
+                continue
         for one in names:
             if one.split(".")[0] not in ready:
                 raise ValueError(f"no technique {one}; there are {', '.join(ready)}")
@@ -621,7 +721,7 @@ def plan(film):
         if not names:
             pool = [k for k, spec in ready.items() if kind in spec["for"] and spec["kind"] != "layers"
                     and (spec["kind"] != "transition" or crossing or k == "flash_cut" and kind == "drop")]
-            pool = [k for k in pool if suits(k, before, after, crossing, burst) and (ramp or k != "speed_ramp")]
+            pool = [k for k in pool if suits(k, before, after, crossing, burst) and (ramp or k != "speed_ramp") and not (leaping and k in TIME)]
             if not pool:
                 continue                                 # another angle: the cut itself is enough
             weights = [taste.get(k, 1) * suits(k, before, after, crossing, burst) * (.15 if k == last else 1) / (1 + .5 * len(used.get(k, []))) * (.25 if k == "speed_ramp" and mark.get("strength", .6) < .7 else 1) for k in pool]
@@ -644,6 +744,18 @@ def plan(film):
             used.setdefault(name, []).append(effect["variant"])
             last = name
             out.append({"at": mark["at"], "mark": kind, **({"view": after if before == after else f"{before}-{after}"} if after else {}), **effect})
+    begin = 0
+    for n, clip in enumerate(film.get("clips", ())):
+        count = round(clip["long"] * fps)
+        if clip.get("velocity") is not None:
+            inside = lambda rows: [t for t in rows if begin - .5 <= t * fps <= begin + count + .5]
+            view = clip.get("view")
+            if odd := [v for v in (view if isinstance(view, list) else [view]) if v in ("close", "eyes")]:
+                found.append(f"velocity in {clip.get('name', n)}: in the view {odd[0]} little moves across the picture, so the leaps hardly show")
+            hits = inside([m["at"] for m in sorted(marks, key=lambda m: -m.get("strength", .6)) if m.get("kind", "hit") in ("hit", "drop")])
+            busy = inside([e["at"] for e in out if set(e["tracks"]) - {"speed"} or e["technique"] in ("slide", "fore_wipe", "mask_reveal")])
+            out.append(velocity(clip, begin, count, fps, size, inside(film.get("beats", ())), hits, busy, (n > 0, n < len(film["clips"]) - 1), f"{film.get('seed', 0)}|{clip.get('name', n)}", style=film.get("style")))
+        begin += count
     flashes = [e["at"] for e in out if e["technique"] == "flash_cut"]
     if any(sum(a <= b < a + 1 for b in flashes) > 3 for a in flashes):
         found.append("more than 3 flashes within a second: dangerous for people with photosensitive epilepsy")
