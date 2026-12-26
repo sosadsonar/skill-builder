@@ -93,7 +93,9 @@ Hình tĩnh năm thời điểm của từng mẫu nằm trong `sheet/<tên>.jpg
 | | freeze frame, reverse | [`freeze`, `rewind`](../keyframes/README.md) |
 | | time-slice | `time_slice` |
 | | time-lapse, hyperlapse | Bỏ: hai kiểu này nén nhiều phút thành vài giây, còn cảnh 3D của một pha chỉ dài vài giây |
-| Chuyển cảnh (11) | cut, jump cut, smash cut | Cắt trơn; jump cut là cắt lại cùng góc, smash cut là cắt từ lặng sang ồn |
+| Chuyển cảnh (11) | cut | Cắt trơn |
+| | jump cut | Cắt bỏ một đoạn ngay giữa cảnh, góc máy giữ nguyên. AoV Montage có lệnh `jump` |
+| | smash cut | [`smash_cut`](../keyframes/README.md): im hẳn rồi cảnh mới đập vào |
 | | whip pan, wipe, cross dissolve, fade to black | [`whip`, `wipe`, `dissolve`, `dip`](../keyframes/README.md) |
 | | match cut | Đặt khung hình đầu của cảnh sau bằng khung hình cuối của cảnh trước: cùng `yaw` so với hướng tướng, `pitch`, `distance`, `fov`, `lift`. AoV Montage có lệnh `match` làm việc này |
 | | morph | [`morph`](../keyframes/README.md), cho hai hình cùng khung |

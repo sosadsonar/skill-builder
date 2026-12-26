@@ -32,7 +32,7 @@ class KeyframesTest(unittest.TestCase):
             for n in range(12):
                 for key, got in some(name, variant, n)["params"].items():
                     low, high, *_ = kf.catalog()[name]["params"][key]
-                    self.assertTrue(low - 1e-9 <= got <= high + 1e-9 or key in ("before", "after", "long", "in", "hold", "out", "up", "down", "still", "wait", "back") and got < low, (name, key, got))
+                    self.assertTrue(low - 1e-9 <= got <= high + 1e-9 or key in ("before", "after", "long", "in", "hold", "out", "up", "down", "still", "wait", "back", "quiet") and got < low, (name, key, got))
 
     def test_keys_in_order_and_at_rest_at_the_ends(self):
         for name, variant in CASES:
@@ -102,7 +102,7 @@ class KeyframesTest(unittest.TestCase):
                             self.assertAlmostEqual(keys[0][1], plain["tracks"][track][0][1], 5, said + track)
                         if not track.startswith("a.") or name == "slide":
                             self.assertAlmostEqual(keys[-1][1], plain["tracks"][track][-1][1], 5, said + track)
-                    if "speed" in one["tracks"]:
+                    if "speed" in one["tracks"] and name != "rewind":
                         self.assertGreaterEqual(min(v for _, v, _ in one["tracks"]["speed"]), 0, said)
                         if variant == "catch":
                             film, shown = kf.source_seconds({**one, "span": [0, one["tracks"]["speed"][-1][0]]})
@@ -114,7 +114,7 @@ class KeyframesTest(unittest.TestCase):
             self.assertAlmostEqual(move(0), 0, 6)
             self.assertAlmostEqual(move(1), 1, 6)
             top = max(move(k / 200) for k in range(201))
-            self.assertEqual(top > 1.01, name in ("overshoot", "elastic"), name)
+            self.assertEqual(top > 1.01, name in ("overshoot", "elastic", "easeOutBack", "easeInOutBack", "easeOutElastic", "easeInOutElastic"), name)
             plate = kf.make("fore_wipe", seed="e", ease=name)
             self.assertLess(abs(kf.at(plate, "plate", 0)), .05, name)
         for wrong in ("quick", [0, 1], [2, 0, .5, 1]):
@@ -125,6 +125,47 @@ class KeyframesTest(unittest.TestCase):
         film["marks"][0]["ease"] = "quick"
         with self.assertRaises(ValueError):
             kf.plan(film)
+
+    def test_the_library_is_that_of_easings_net(self):
+        self.assertEqual(len(kf.LIBRARY), 30)
+        known = {"easeInSine": .07612, "easeOutQuad": .4375, "easeInCubic": .015625, "easeInOutQuart": .03125, "easeOutExpo": .823223, "easeInCirc": .031754, "easeInBack": -.064137,
+                 "easeOutElastic": .911612, "easeInOutBounce": .117188, "easeInOutElastic": .011970}
+        for name, there in known.items():                    # a quarter of the way
+            self.assertAlmostEqual(kf.easing(name)(.25), there, 4, name)
+        for name in kf.LIBRARY:
+            rows = [kf.easing(name)(k / 200) for k in range(201)]
+            self.assertEqual(any(b < a - 1e-9 for a, b in zip(rows, rows[1:])), name in kf.GOES_BACK, name)
+
+    def test_who_insists_gets_what_does_not_suit(self):
+        clips = [{"long": 2, "view": "close"}, {"long": 2, "view": "top", "velocity": {}}]
+        made = lambda **mark: kf.plan({"seed": "f", "clips": clips, "marks": [{"at": 1, "kind": "hit", **mark}]})["effects"][0]
+        for more in ({"use": "hit_stop", "ease": "easeOutBack"}, {"use": "speed_ramp"}):
+            with self.assertRaises(ValueError):
+                made(**more)
+            self.assertEqual(made(**more, force=True)["technique"], more["use"])
+        self.assertEqual(made(use="hit_shake", strength=1)["strength"], .4)              # a close-up bears less, unless somebody insists
+        self.assertEqual(made(use="hit_shake", strength=1, force=True)["strength"], 1)
+        self.assertEqual(made(at=3, use="hit_stop", force=True)["technique"], "hit_stop")       # inside a clip with velocity
+        for name in kf.catalog():
+            for ease in kf.EASES:
+                self.assertLess(kf.make(name, seed="f", ease=ease, force=True, room=(1, 1))["margin"], 1.5, (name, ease))
+
+    def test_a_rewind_goes_back_all_the_way_whatever_the_ease(self):
+        for ease in (None, "easeInOutSine", "easeOutExpo"):
+            one = kf.make("rewind", seed="r", variant="again", ease=ease)
+            first, last = one["span"]
+            gone = sum(kf.at(one, "speed", first + (k + .5) / 10) for k in range(round(last - first) * 10)) / 10
+            wait = one["tracks"]["speed"][1][0]
+            self.assertAlmostEqual(gone, wait - round(one["params"]["back"] * 30), 1, ease)
+
+    def test_a_smash_cut_is_quiet_until_the_picture_comes(self):
+        for variant in ("hard", "black"):
+            one = kf.make("smash_cut", seed="s", variant=variant, strength=.8, room=(2, 2))
+            self.assertEqual([kf.at(one, "hush", f) for f in (one["span"][0], -1, 0, 5)], [0, 1, 0, 0])
+            self.assertGreater(kf.at(one, "b.scale", 0), 1.05)
+            self.assertEqual(kf.at(one, "dark", -1), variant == "black")
+            self.assertEqual(kf.at(one, "dark", 0), 0)
+        self.assertEqual(kf.make("smash_cut", seed="s", ease="easeOutBounce")["tracks"]["hush"], kf.make("smash_cut", seed="s")["tracks"]["hush"])
 
     def test_velocity_leaps_on_the_beat_and_loses_no_time(self):
         clips = [{"name": "a", "long": 2.4, "view": "top", "velocity": {}}, {"name": "b", "long": 1.3, "view": "side", "velocity": {"slow": .2}}, {"name": "c", "long": 1, "view": "side"}]
@@ -258,7 +299,7 @@ class KeyframesTest(unittest.TestCase):
             self.assertEqual(run("make", "slide", "--ease", ".3,0,.2,1", "-o", str(out)).returncode, 0)
             self.assertEqual(json.loads(out.read_text())["ease"], [.3, 0, .2, 1])
         self.assertNotEqual(run("make", "no_such_thing").returncode, 0)
-        self.assertNotEqual(run("make", "drift", "--ease", "in").returncode, 0)
+        self.assertNotEqual(run("make", "hit_stop", "--ease", "easeInBack").returncode, 0)
         self.assertEqual(json.loads(run("eases", "--json").stdout)["never_back"], ["freeze", "hit_stop", "rewind", "speed_ramp"])
         self.assertIn("smooth_shake", json.loads(run("suits", "top", "--json").stdout)["cut"])
         self.assertIn("techniques", json.loads(run("list", "--json").stdout))

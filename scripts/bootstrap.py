@@ -27,7 +27,7 @@ FILES = (
     "keyframes/gif/dissolve.gif", "keyframes/sheet/dissolve.jpg",
     "keyframes/gif/morph.gif", "keyframes/sheet/morph.jpg",
     "keyframes/gif/dip.gif", "keyframes/sheet/dip.jpg",
-    "keyframes/gif/wipe.gif", "keyframes/sheet/wipe.jpg",
+    "keyframes/gif/wipe.gif", "keyframes/sheet/wipe.jpg", "keyframes/gif/smash_cut.gif", "keyframes/sheet/smash_cut.jpg",
     "keyframes/gif/freeze.gif", "keyframes/sheet/freeze.jpg",
     "keyframes/gif/rewind.gif", "keyframes/sheet/rewind.jpg",
     "scripts/camera_moves.py", "tests/test_camera_moves.py", "camera-movements/README.md", "camera-movements/moves.json",

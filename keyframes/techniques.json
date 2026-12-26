@@ -113,6 +113,9 @@
     "wipe": {"suits": {"cuts": {"top-top": 1, "top-side": 1, "top-close": 1, "top-eyes": 1, "side-top": 1, "side-side": 1, "side-close": 1, "side-eyes": 1, "close-top": 1, "close-side": 1, "close-close": 1, "close-eyes": 1, "eyes-top": 1, "eyes-side": 1, "eyes-close": 1, "eyes-eyes": 1}}, "auto": false, "kind": "transition", "for": ["cut", "drop"], "vi": "Gạt ngang (wipe)", "use": "Hai nơi cùng lúc, giọng vui, bản tin.", "avoid": "Cảnh cần thật: người xem thấy rõ bàn tay người dựng.",
       "variants": {"line": "một đường thẳng quét qua", "clock": "quét như kim đồng hồ"},
       "params": {"long": [0.3, 0.8, "s", "pace"], "soft": [0.002, 0.04, "w", "free"]}},
+    "smash_cut": {"suits": {"cuts": {"top-top": 1, "top-side": 1, "top-close": 1, "top-eyes": 1, "side-top": 1, "side-side": 1, "side-close": 1, "side-eyes": 1, "close-top": 1, "close-side": 1, "close-close": 1, "close-eyes": 1, "eyes-top": 1, "eyes-side": 1, "eyes-close": 1, "eyes-eyes": 1}}, "auto": false, "kind": "transition", "for": ["cut"], "vi": "Lặng rồi nổ (smash cut)", "use": "Từ cảnh lặng đập thẳng vào giao tranh, chỗ nhạc drop.", "avoid": "Cảnh trước đã ồn: không có im lặng thì không có cú đập.",
+      "variants": {"hard": "cắt thẳng, cảnh mới dội xuống", "black": "tối hẳn vài khung rồi mới đập vào"},
+      "params": {"quiet": [0.3, 0.8, "s", "pace"], "after": [0.25, 0.5, "s", "pace"], "deep": [0.07, 0.2, "scale", "strength"], "far": [0.004, 0.016, "w", "strength"], "hold": [0.06, 0.14, "s", "free"]}},
     "hit_shake": {
       "suits": {"at": {"top": 1, "side": 0.8, "close": 0.3, "eyes": 0.6}, "most": {"close": 0.4, "eyes": 0.5}},
       "kind": "effect", "for": ["hit", "drop"], "vi": "Rung khi trúng đòn, tắt dần",

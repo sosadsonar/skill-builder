@@ -53,13 +53,33 @@ Mỗi mốc nhận thêm `"ease"`: chuyển động chạy từ đầu tới cu�
 | `overshoot` | Đi quá đích một chút rồi về |
 | `bounce` | Chạm đích rồi nảy lại vài lần |
 | `elastic` | Rung quanh đích như dây thun rồi đứng |
+| `easeInSine` … `easeInOutBounce` | Ba mươi kiểu của thư viện, xem bảng dưới |
 | `[x1, y1, x2, y2]` | Đường của bạn: bốn số Bezier như trong CSS và After Effects |
 
 - Qua chỗ cắt, đường cong chạy xuyên cả hai cảnh: nửa đầu đưa cảnh cũ đi, nửa sau đưa cảnh mới vào.
-- `hit_stop` và `speed_ramp` đổi thời gian nên không nhận `overshoot`, `bounce`, `elastic` hay đường của bạn vượt ra ngoài khoảng 0 tới 1: phim sẽ chạy lùi. `drift` trôi đều, còn `freeze` và `rewind` chỉ có đứng hoặc chạy, nên cả ba không nhận `ease`.
+- `hit_stop`, `speed_ramp`, `freeze` và `rewind` đổi thời gian. Đường nào có lúc đi lùi (`overshoot`, Back, Elastic, Bounce, hoặc bốn số ra ngoài khoảng 0 tới 1) sẽ làm phim chạy lùi một thoáng, nên bị báo lỗi. Muốn thử đúng cảm giác đó thì ghi `"force": true` ở mốc.
+- `freeze`: `ease` là cách thời gian phanh lại, trong một phần ba quãng đứng. `rewind`: `ease` là cách phim lùi, quãng lùi không đổi. `drift`: `ease` là cách độ trôi hiện ra và lặng đi.
 - Đổi `ease` không đổi các giá trị đã rút từ seed (độ xa, độ dài, hướng), chỉ đổi cách đi.
 
+**Thư viện easing.** Tên và công thức theo [easings.net](https://easings.net) (Andrey Sitnik, Ivan Solovev; công thức gốc của Robert Penner). Ghép `ease` + `In`, `Out` hoặc `InOut` + tên họ, ví dụ `easeOutBack`. `x` đi từ 0 tới 1; cột công thức là kiểu `In`. `Out` là đường đó quay ngược: `1 − f(1 − x)`. `InOut` là nửa đầu `In`, nửa sau `Out`.
+
+| Họ | `In` | Cảm giác |
+|---|---|---|
+| Sine | `1 − cos(πx/2)` | Nhẹ nhất, gần như đều |
+| Quad | `x²` | Nhẹ |
+| Cubic | `x³` | Vừa, dùng được cho gần hết mọi thứ |
+| Quart | `x⁴` | Gắt |
+| Quint | `x⁵` | Rất gắt |
+| Expo | `2^(10x − 10)` | Đứng yên rồi phóng |
+| Circ | `1 − √(1 − x²)` | Một đầu êm, đầu kia dựng đứng |
+| Back | `2,70158x³ − 1,70158x²` | Lấy đà ngược 10 %, hoặc quá đích 10 % rồi về |
+| Elastic | `−2^(10x − 10) · sin((10x − 10,75) · 2π/3)` | Rung như dây thun, quá đích tới 37 % |
+| Bounce | bốn cung parabol, mỗi cung thấp hơn | Nảy như bóng rơi xuống sàn |
+
+`InOut` của Back và Elastic dùng số khác (1,70158 · 1,525 và 2π/4,5) để hai lần vung không quá xa.
+
 ```bash
+python3 scripts/keyframes.py eases easeOutBack             # từng điểm của một kiểu
 python3 scripts/keyframes.py eases                         # các kiểu; thêm --json để giao diện vẽ hình minh họa
 python3 scripts/keyframes.py make slide --ease overshoot
 ```
@@ -80,6 +100,7 @@ python3 scripts/keyframes.py make slide --ease overshoot
 | [`morph`](gif/morph.gif) ◦ | Biến hình (morph) | cắt | flow | Hai hình cùng khung: sau match cut, hay cắt nhảy cùng một góc. | Hai cảnh khác hẳn nhau: chỉ còn là mờ chồng. |
 | [`dip`](gif/dip.gif) ◦ | Tối dần rồi sáng lại | cắt | black, white | Hết một pha, sang pha khác hẳn; sau cú chết của mình. | Nhiều hơn vài lần mỗi phim: phim bị chia vụn. |
 | [`wipe`](gif/wipe.gif) ◦ | Gạt ngang | cắt, drop | line, clock | Hai nơi cùng lúc, giọng vui, bản tin. | Cảnh cần thật: người xem thấy rõ bàn tay người dựng. |
+| [`smash_cut`](gif/smash_cut.gif) ◦ | Lặng rồi nổ (smash cut) | cắt | hard, black | Từ cảnh lặng đập thẳng vào giao tranh, chỗ nhạc drop. | Cảnh trước đã ồn: không có im lặng thì không có cú đập. |
 | [`hit_shake`](gif/hit_shake.gif) | Rung khi trúng đòn, tắt dần | trúng đòn, drop | kick, rattle, tilt | Ngay cú trúng đòn; hướng rung theo hướng đòn. | Rung suốt cảnh. |
 | [`hit_kick`](gif/hit_kick.gif) | Nảy khung và tách màu khi trúng đòn | trúng đòn | both, punch, split | Cú đánh thường; nhẹ hơn rung nên dùng được nhiều hơn. | Chồng lên flash trắng. |
 | [`hit_stop`](gif/hit_stop.gif) | Khựng hình ở đòn trúng | trúng đòn | hold, catch | Đòn cận chiến nặng. | Vắt qua chỗ cắt, hoặc khi nhạc đang chạy đều. |
@@ -89,9 +110,9 @@ python3 scripts/keyframes.py make slide --ease overshoot
 | [`drift`](gif/drift.gif) | Trôi máy êm như cầm tay | cảnh lặng | hand, float | Cảnh tĩnh, chân dung trước giao tranh. | Nhanh hơn một nhịp mỗi giây: thành run máy. |
 | [`parallax`](gif/parallax.gif) | Parallax nhiều lớp | cảnh lặng | push, side, rise | Mở đầu, chân dung, ảnh nền tách lớp. | Cảnh 3D đã có máy di chuyển thật. |
 
-◦ Chỉ có khi bạn ghi `use`. `plan` không tự chọn năm kỹ thuật này, vì chúng nói với người xem một điều (hết pha, xem lại, đứng lại mà nhìn) chứ không chỉ nối hai hình.
+◦ Chỉ có khi bạn ghi `use`. `plan` không tự chọn các kỹ thuật này, vì chúng nói với người xem một điều (hết pha, xem lại, đứng lại mà nhìn) chứ không chỉ nối hai hình.
 
-Công thức của năm kỹ thuật đó, với `m` là phần của cảnh sau trong hình:
+Công thức của các kỹ thuật đó, với `m` là phần của cảnh sau trong hình:
 
 | Kỹ thuật | Công thức |
 |---|---|
@@ -99,6 +120,7 @@ Công thức của năm kỹ thuật đó, với `m` là phần của cảnh sau
 | `morph` | `m` như `dissolve`. Tìm chuyển động từng điểm từ A sang B và ngược lại (optical flow), kéo A đi `m` phần đường, kéo B lùi `1 − m` phần, rồi hòa hai hình đã kéo. Chỗ hai hình kéo ra lệch nhau quá 6 % độ sáng thì chuyển dần về `dissolve` |
 | `dip` | Tối dần `up` giây, giữ tối `hold` giây quanh chỗ cắt, sáng lại `down` giây. `down` dài hơn `up` vì mắt cần thời gian đọc cảnh mới |
 | `wipe` | B hiện ở nơi có `f < m`. `line`: `f` là vị trí theo hướng `direction`. `clock`: `f` là góc quanh tâm chia cho 360° |
+| `smash_cut` | Tiếng lặng dần trong 30 % đầu của `quiet` giây rồi im hẳn tới chỗ cắt (track `hush`, 0 tới 1, dành cho phần tiếng). Cảnh mới vào to hơn `deep`, dội `far` bề ngang theo `direction`, lắng trong `after` giây. `black`: hình tối hẳn `hold` giây ngay trước chỗ cắt |
 | `freeze` | Tốc độ 0 trong `still` giây rồi về 1. `push`: phóng thêm `deep` trong lúc đứng |
 | `rewind` | Chạy tiếp `wait` giây cho thấy đòn trúng, lùi `back` giây phim với tốc độ −`fast`, rồi chạy lại ở tốc độ 1 (`again`) hoặc 0,45 (`slow`) |
 
