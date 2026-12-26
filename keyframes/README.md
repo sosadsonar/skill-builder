@@ -77,6 +77,7 @@ python3 scripts/keyframes.py make slide --ease overshoot
 | [`mask_reveal`](gif/mask_reveal.gif) | Mặt nạ mở ra cảnh mới | cắt, drop | iris, blade, spread | Mở từ vũ khí, chiêu, hoặc chỗ tướng gục. Cùng một cảnh với hai bản màu: map đổi theme hay trở về gốc. | Hai cảnh sáng tối giống nhau: không thấy ranh giới. |
 | [`fore_wipe`](gif/fore_wipe.gif) | Vật tiền cảnh quét qua che chỗ cắt | cắt | rock, post | Máy đang đi ngang; đá, cây hay vai người lướt sát ống kính. | Tấm che không phủ kín khung ở đúng frame 0. |
 | [`dissolve`](gif/dissolve.gif) ◦ | Hòa hai cảnh | cắt | even, glow | Thời gian trôi êm, hồi tưởng, nối cảnh lặng. | Giữa giao tranh: hai hình chồng nhau làm mất cú đánh. |
+| [`morph`](gif/morph.gif) ◦ | Biến hình (morph) | cắt | flow | Hai hình cùng khung: sau match cut, hay cắt nhảy cùng một góc. | Hai cảnh khác hẳn nhau: chỉ còn là mờ chồng. |
 | [`dip`](gif/dip.gif) ◦ | Tối dần rồi sáng lại | cắt | black, white | Hết một pha, sang pha khác hẳn; sau cú chết của mình. | Nhiều hơn vài lần mỗi phim: phim bị chia vụn. |
 | [`wipe`](gif/wipe.gif) ◦ | Gạt ngang | cắt, drop | line, clock | Hai nơi cùng lúc, giọng vui, bản tin. | Cảnh cần thật: người xem thấy rõ bàn tay người dựng. |
 | [`hit_shake`](gif/hit_shake.gif) | Rung khi trúng đòn, tắt dần | trúng đòn, drop | kick, rattle, tilt | Ngay cú trúng đòn; hướng rung theo hướng đòn. | Rung suốt cảnh. |
@@ -95,6 +96,7 @@ Công thức của năm kỹ thuật đó, với `m` là phần của cảnh sau
 | Kỹ thuật | Công thức |
 |---|---|
 | `dissolve` | `m` đi từ 0 tới 1 trong `long` giây, một nửa trước chỗ cắt, một nửa sau. Hình = A(1 − m) + B·m. `glow`: chỗ sáng của B có `m` lớn hơn, tối đa `deep` |
+| `morph` | `m` như `dissolve`. Tìm chuyển động từng điểm từ A sang B và ngược lại (optical flow), kéo A đi `m` phần đường, kéo B lùi `1 − m` phần, rồi hòa hai hình đã kéo. Chỗ hai hình kéo ra lệch nhau quá 6 % độ sáng thì chuyển dần về `dissolve` |
 | `dip` | Tối dần `up` giây, giữ tối `hold` giây quanh chỗ cắt, sáng lại `down` giây. `down` dài hơn `up` vì mắt cần thời gian đọc cảnh mới |
 | `wipe` | B hiện ở nơi có `f < m`. `line`: `f` là vị trí theo hướng `direction`. `clock`: `f` là góc quanh tâm chia cho 360° |
 | `freeze` | Tốc độ 0 trong `still` giây rồi về 1. `push`: phóng thêm `deep` trong lúc đứng |
@@ -124,6 +126,7 @@ Tool chỉ chọn trong bảng này. Khai góc máy cho từng clip: `"view": "t
 | `mask_reveal` | **hợp** | ít | ít | – | – | khi chiêu phủ kín khung |
 | `fore_wipe` | – | **hợp** | **hợp** | **hợp** | **hợp** | – |
 | `dissolve`, `dip`, `wipe` | được | được | được | được | được | được |
+| `morph` | được | được | được | – | – | – |
 
 | Trúng đòn, cảnh lặng | nhìn từ trên | ngang tầm | cận cảnh | góc nhìn thứ nhất |
 |---|---|---|---|---|

@@ -34,7 +34,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from keyframes import at, side                          # noqa: E402
 
 SHUTTER = .5                              # share of a frame in which the picture is taken: blur from the keyframes themselves
-BOTH_SEEN = {"slide", "mask_reveal", "dissolve", "wipe"}
+BOTH_SEEN = {"slide", "mask_reveal", "dissolve", "morph", "wipe"}
+
+
+def flow(a, b, most=960):
+    """Where everything goes from picture a to picture b, and back, in points of the picture."""
+    h, w = a.shape[:2]
+    share = min(1.0, most / max(w, h))
+    grey = [cv2.cvtColor((cv2.resize(p[..., :3], (round(w * share), round(h * share)), interpolation=cv2.INTER_AREA).clip(0, 1) * 255).astype(np.uint8), cv2.COLOR_BGR2GRAY) for p in (a, b)]
+    find = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+    return [cv2.resize(find.calc(p, q, None), (w, h)) / share for p, q in (grey, grey[::-1])]
+
+
+def halfway(a, b, there, back, t):
+    """A picture between two, made from the movement; where that was not understood, both lie over each other."""
+    h, w = a.shape[:2]
+    x, y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    from_a, from_b = t * t * back - (1 - t) * t * there, (1 - t) ** 2 * there - t * (1 - t) * back
+    a_, b_ = (cv2.remap(p, x + v[..., 0], y + v[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for p, v in ((a, from_a), (b, from_b)))
+    lost = cv2.blur(np.abs(a_ - b_)[..., :3].max(2), (9, 9))[..., None]          # both ways lead to different pictures
+    trust = np.clip(1 - (lost - .06) / .18, 0, 1)
+    return ((a_ * (1 - t) + b_ * t) * trust + (a * (1 - t) + b * t) * (1 - trust)).astype(np.float32)
 
 
 class Pictures:
@@ -56,12 +76,7 @@ class Pictures:
     @functools.lru_cache(maxsize=6)
     def flows(self, n):
         """Where everything goes from picture n to the next, and back."""
-        pair = [self.number(n + k)[..., :3] for k in (0, 1)]
-        h, w = pair[0].shape[:2]
-        share = min(1.0, 960 / max(w, h))
-        grey = [cv2.cvtColor((cv2.resize(p, (round(w * share), round(h * share)), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8), cv2.COLOR_BGR2GRAY) for p in pair]
-        find = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
-        return [cv2.resize(find.calc(a, b, None), (w, h)) / share for a, b in (grey, grey[::-1])]
+        return flow(self.number(n), self.number(n + 1))
 
     def between(self, place):
         """The picture at a place that need not be a whole number, made from the movement between its neighbours."""
@@ -69,14 +84,7 @@ class Pictures:
         n, t = int(place), place - int(place)
         if t < .06 or t > .94:                           # nobody can see so little, and a real picture is sharper
             return self.number(round(place))
-        a, b, (there, back) = self.number(n), self.number(n + 1), self.flows(n)
-        h, w = a.shape[:2]
-        x, y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
-        from_a, from_b = t * t * back - (1 - t) * t * there, (1 - t) ** 2 * there - t * (1 - t) * back
-        a_, b_ = (cv2.remap(p, x + v[..., 0], y + v[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for p, v in ((a, from_a), (b, from_b)))
-        lost = cv2.blur(np.abs(a_ - b_)[..., :3].max(2), (9, 9))[..., None]      # both ways lead to different pictures: the movement was not understood
-        trust = np.clip(1 - (lost - .06) / .18, 0, 1)
-        return ((a_ * (1 - t) + b_ * t) * trust + (a * (1 - t) + b * t) * (1 - trust)).astype(np.float32)
+        return halfway(self.number(n), self.number(n + 1), *self.flows(n), t)
 
     def swept(self, second, step, shutter):
         """The picture of a second in a clip that does not run at its own speed: smeared along the way it goes while the shutter is open."""
@@ -277,6 +285,10 @@ class Film:
                     joint = np.where(covered > .5, covered, 1)       # both edges are soft where the pictures meet: no dark line there
                     total += (pb + pa * (1 - cb)) / joint
                     covered = np.where(covered > .5, 1, covered)
+                elif cross["technique"] == "morph":
+                    share = min(max(at(cross, "mask", t - cross["frame"]), 0.0), 1.0)
+                    total += halfway(pa, pb, *flow(pa, pb, 480), share)
+                    covered = ca * (1 - share) + cb * share
                 else:
                     share = opened(cross, t - cross["frame"], w, h, pb)
                     total += pa * (1 - share) + pb * share

@@ -272,6 +272,12 @@ def dissolve(d, c):
     return {"mask": [[-half, 0, LINE], [half, 1, d.curve((.35, 0, .65, 1))]]}
 
 
+def morph(d, c):
+    long, = d.times(after=["long"])
+    half = max(1, round(long / 2))
+    return {"mask": [[-half, 0, LINE], [half, 1, d.curve((.45, 0, .55, 1))]]}
+
+
 def dip(d, c):
     up, still, down = d.times(["up"], ["hold", "down"])
     half = max(1, round(still / 2))
@@ -542,7 +548,7 @@ def eased(name, tracks, d, c, ease):
 for _k in ("x", "y", "z"):
     REST.setdefault(_k, 0.0)
 REST.update({"mask": 0.0, "plate": -1.0, "blur": .5})
-MAKERS = {f.__name__: f for f in (punch_cut, slide, whip, roll_cut, smooth_shake, flash_cut, mask_reveal, fore_wipe, dissolve, dip, wipe, hit_shake, hit_kick, hit_stop, freeze, rewind, speed_ramp, drift, parallax)}
+MAKERS = {f.__name__: f for f in (punch_cut, slide, whip, roll_cut, smooth_shake, flash_cut, mask_reveal, fore_wipe, dissolve, morph, dip, wipe, hit_shake, hit_kick, hit_stop, freeze, rewind, speed_ramp, drift, parallax)}
 MIRROR = {"whip", "roll_cut", "smooth_shake"}      # the blur hides a mirrored edge; no margin could be big enough
 
 
@@ -789,7 +795,7 @@ def plan(film):
             if odd := [v for v in (view if isinstance(view, list) else [view]) if v in ("close", "eyes")]:
                 found.append(f"velocity in {clip.get('name', n)}: in the view {odd[0]} little moves across the picture, so the leaps hardly show")
             hits = inside([m["at"] for m in sorted(marks, key=lambda m: -m.get("strength", .6)) if m.get("kind", "hit") in ("hit", "drop")])
-            busy = inside([e["at"] for e in out if set(e["tracks"]) - {"speed"} or e["technique"] in ("slide", "fore_wipe", "mask_reveal", "dissolve", "wipe")])
+            busy = inside([e["at"] for e in out if set(e["tracks"]) - {"speed"} or e["technique"] in ("slide", "fore_wipe", "mask_reveal", "dissolve", "morph", "wipe")])
             out.append(velocity(clip, begin, count, fps, size, inside(film.get("beats", ())), hits, busy, (n > 0, n < len(film["clips"]) - 1), f"{film.get('seed', 0)}|{clip.get('name', n)}", style=film.get("style")))
         begin += count
     flashes = [e["at"] for e in out if e["technique"] == "flash_cut"]
